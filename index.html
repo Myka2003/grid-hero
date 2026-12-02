@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Grid — Hero</title>
+  <link rel="stylesheet" href="./src/hero.css?v=1">
+  <script type="module" src="./src/hero.mjs?v=1"></script>
+</head>
+<body>
+  <main class="hero" aria-label="Generative grid">
+    <canvas id="grid" aria-hidden="true"></canvas>
+    <div class="chrome">
+      <div id="label" class="label" hidden>
+        <p id="caption"></p>
+        <h1 id="title"></h1>
+      </div>
+      <button id="motion" type="button" hidden></button>
+    </div>
+  </main>
+</body>
+</html>

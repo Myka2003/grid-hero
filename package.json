@@ -1,0 +1,13 @@
+{
+  "name": "grid-hero",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Configurable generative grid, sized for a personal dashboard hero",
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/grid-config.test.mjs",
+    "test:browser": "node tests/grid-browser.mjs",
+    "serve": "node tests/static-server.mjs --serve"
+  },
+  "license": "MIT"
+}

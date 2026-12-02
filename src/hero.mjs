@@ -1,0 +1,155 @@
+import {normalizeScene} from './config.mjs?v=1';
+import {animated, backingSize, makeSchedule, renderLayer, viewport} from './renderer.mjs?v=1';
+
+const canvas = document.getElementById('grid');
+const button = document.getElementById('motion');
+const preference = matchMedia('(prefers-reduced-motion: reduce)');
+
+async function loadImage(name) {
+  const image = new Image();
+  image.src = new URL(`../images/${name}`, import.meta.url).href;
+  await image.decode();
+  const surface = document.createElement('canvas');
+  const scale = Math.min(1, 320 / Math.max(image.naturalWidth, image.naturalHeight));
+  const width = surface.width = Math.max(1, Math.round(image.naturalWidth * scale));
+  const height = surface.height = Math.max(1, Math.round(image.naturalHeight * scale));
+  const ctx = surface.getContext('2d', {willReadFrequently:true});
+  ctx.drawImage(image,0,0,width,height);
+  const rgba = ctx.getImageData(0,0,width,height).data, luma = new Uint8Array(width*height);
+  for (let i=0; i<luma.length; i++) {
+    const p = 4*i;
+    luma[i] = Math.round((.2126*rgba[p]+.7152*rgba[p+1]+.0722*rgba[p+2])*rgba[p+3]/255);
+  }
+  return {width,height,luma};
+}
+
+function mount(scene) {
+  const context = canvas.getContext('2d');
+  const {motion, label} = scene;
+  const layers = scene.layers.filter(l => l.visible && l.density && l.opacity).map(l => {
+    const buf = document.createElement('canvas');
+    return {l, buf, context:buf.getContext('2d'), moving:animated(l), dirty:true};
+  });
+  const canMove = motion.timeScale > 0 && layers.some(item => item.moving);
+  const hero = canvas.closest('.hero');
+  hero.style.setProperty('--ink', label.color);
+  canvas.style.background = scene.canvas.transparent ? 'transparent' : scene.canvas.background;
+  if (label.show) {
+    document.getElementById('label').hidden = false;
+    document.getElementById('caption').textContent = label.caption;
+    document.getElementById('title').textContent = label.title;
+  }
+  button.hidden = !label.showMotionToggle || !canMove;
+
+  const schedule = makeSchedule(motion.fps);
+  let view, frame = 0, elapsed = 0, pointer = null, intersecting = false;
+  let playing = motion.autoplay && !preference.matches;
+  let manual = false;
+  const running = () => playing && canMove && !document.hidden && intersecting;
+
+  function resetClock() {
+    schedule.reset();
+    if (frame) cancelAnimationFrame(frame);
+    frame = 0;
+  }
+  function queue() {
+    if (!frame && view && !document.hidden && intersecting && (running() || layers.some(l => l.dirty))) {
+      frame = requestAnimationFrame(tick);
+    }
+  }
+  function paint() {
+    context.clearRect(0,0,canvas.width,canvas.height);
+    for (const item of layers) {
+      const {l, buf} = item;
+      if (item.dirty) {
+        renderLayer(item.context, scene, l, view, l.phase + (item.moving ? elapsed*l.speed : 0), pointer, item.image);
+        item.dirty = false;
+      }
+      context.globalAlpha = l.opacity;
+      context.drawImage(buf,0,0);
+    }
+    context.globalAlpha = 1;
+  }
+  function tick(now) {
+    frame = 0;
+    const dt = running() ? schedule.step(now) : null;
+    if (dt !== null) {
+      elapsed += dt * motion.timeScale;
+      for (const item of layers) if (item.moving) item.dirty = true;
+    }
+    if (layers.some(l => l.dirty)) paint();
+    queue();
+  }
+  function resize() {
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    if (!w || !h) { resetClock(); view = undefined; return; }
+    const dpr = Math.min(devicePixelRatio || 1, scene.canvas.maxDpr);
+    const {width,height} = backingSize(w,h,dpr,layers.length+1);
+    if (view && width === canvas.width && height === canvas.height) return;
+    canvas.width = width;
+    canvas.height = height;
+    view = viewport(scene.canvas,width,height);
+    pointer = null;
+    for (const item of layers) { item.buf.width=width; item.buf.height=height; item.dirty=true; }
+    if (!document.hidden && intersecting) paint();
+    queue();
+  }
+  function syncMotion() {
+    resetClock();
+    button.textContent = playing ? 'Ⅱ' : '▷';
+    button.title = playing ? 'Pause animation' : 'Play animation';
+    button.setAttribute('aria-label',button.title);
+    queue();
+  }
+  button.addEventListener('click', () => {
+    manual = true;
+    playing = !playing;
+    syncMotion();
+  });
+  preference.addEventListener('change', () => {
+    // A new system preference takes precedence over a previous choice.
+    if (preference.matches || !manual) playing = motion.autoplay && !preference.matches;
+    if (preference.matches) manual = false;
+    syncMotion();
+  });
+  document.addEventListener('visibilitychange', () => { resetClock(); queue(); });
+  new IntersectionObserver(([entry]) => {
+    intersecting = entry.isIntersecting;
+    resetClock();
+    queue();
+  }).observe(canvas);
+  new ResizeObserver(resize).observe(canvas);
+  window.addEventListener('resize', resize);
+
+  function redrawPointerLayers() {
+    for (const item of layers) if (item.l.mouse && item.l.mouseStrength) item.dirty = true;
+    queue();
+  }
+  if (layers.some(({l}) => l.mouse && l.mouseStrength)) {
+    canvas.addEventListener('pointermove', e => {
+      if (e.pointerType === 'touch' || !view) return;
+      const r = canvas.getBoundingClientRect();
+      pointer = {x:((e.clientX-r.left)*canvas.width/r.width-view.x)/view.zoom,
+                 y:((e.clientY-r.top)*canvas.height/r.height-view.y)/view.zoom};
+      redrawPointerLayers();
+    });
+    canvas.addEventListener('pointerleave', () => { pointer = null; redrawPointerLayers(); });
+  }
+  for (const item of layers) {
+    if (item.l.mode === 'image') loadImage(item.l.image).then(image => {
+      item.image = image;
+      item.dirty = true;
+      queue();
+    }).catch(() => console.warn(`Grid: could not read image for ${item.l.name}`));
+  }
+  resize();
+  syncMotion();
+}
+
+try {
+  const response = await fetch(new URL('../scene.json', import.meta.url), {cache: 'no-cache'});
+  if (!response.ok) throw new Error(`scene.json returned ${response.status}`);
+  mount(normalizeScene(await response.json()));
+} catch (e) {
+  console.error(`Grid configuration: ${e.message}`);
+}

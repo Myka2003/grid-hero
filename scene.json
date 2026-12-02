@@ -1,0 +1,90 @@
+{
+  "version": 1,
+  "seed": 61,
+  "canvas": {
+    "width": 1280,
+    "height": 384,
+    "background": "#17211f",
+    "transparent": false,
+    "fit": "cover",
+    "anchorX": 0.54,
+    "anchorY": 0.50,
+    "maxDpr": 2
+  },
+  "motion": {
+    "autoplay": true,
+    "fps": 24,
+    "timeScale": 1
+  },
+  "interaction": {
+    "radius": 0.18,
+    "extraMarks": false
+  },
+  "label": {
+    "show": true,
+    "title": "Contour Field",
+    "caption": "GRID STUDY / 01",
+    "color": "#e0e7d6",
+    "showMotionToggle": true
+  },
+  "layers": [
+    {
+      "name": "Reference lattice",
+      "shape": "dot",
+      "mode": "random",
+      "fill": "#435950",
+      "size": 1.5,
+      "gap": 11.5,
+      "density": 100,
+      "cut": 0,
+      "speed": 0,
+      "opacity": 0.62
+    },
+    {
+      "name": "Deep contour",
+      "shape": "rectangle",
+      "mode": "snakes",
+      "fill": "#59766a",
+      "size": 3,
+      "gap": 3.5,
+      "rounding": 35,
+      "cut": 78,
+      "scale": 196,
+      "range": 48,
+      "speed": 0.085,
+      "opacity": 0.74
+    },
+    {
+      "name": "Light contour",
+      "shape": "dot",
+      "mode": "snakes",
+      "fill": "#afc0a1",
+      "size": 3,
+      "gap": 3.5,
+      "density": 90,
+      "cut": 74,
+      "scale": 144,
+      "range": 58,
+      "speed": 0.135,
+      "opacity": 0.88,
+      "mouse": true,
+      "mouseStrength": 32
+    },
+    {
+      "name": "Copper accents",
+      "shape": "dot",
+      "mode": "snakes",
+      "fill": "#c2a47b",
+      "size": 3,
+      "gap": 10,
+      "x": 6.5,
+      "y": 6.5,
+      "density": 34,
+      "cut": 83,
+      "scale": 218,
+      "range": 42,
+      "speed": 0.055,
+      "opacity": 0.85
+    }
+  ]
+}
