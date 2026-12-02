@@ -1,4 +1,4 @@
-import {grid} from './renderer.mjs?v=1';
+import {grid} from './renderer.mjs?v=2';
 
 export const SHAPES = ['dot', 'triangle', 'rectangle', 'rounded-star', 'binary', 'ascii'];
 export const MODES = ['random', 'smooth', 'fractal', 'snakes', 'blobs', 'image', 'drift', 'gradient'];
@@ -74,4 +74,15 @@ export function normalizeScene(input) {
     return l;
   });
   return s;
+}
+
+// Presets are addressed by slug from the query string, so anything that is not
+// a plain slug is refused before it reaches the filesystem.
+export function presetFromSearch(search) {
+  const slug = new URLSearchParams(search).get('preset');
+  if (slug === null) return null;
+  if (!/^[a-z0-9][a-z0-9-]{0,47}$/.test(slug)) {
+    throw new Error(`preset: "${slug}" is not a preset slug`);
+  }
+  return slug;
 }

@@ -1,0 +1,90 @@
+{
+  "version": 1,
+  "seed": 3,
+  "canvas": {
+    "width": 900,
+    "height": 900,
+    "background": "#0b0b0b",
+    "transparent": false,
+    "fit": "cover",
+    "anchorX": 0.5,
+    "anchorY": 0.5,
+    "maxDpr": 2
+  },
+  "motion": {
+    "autoplay": true,
+    "fps": 24,
+    "timeScale": 1
+  },
+  "interaction": {
+    "radius": 0.18,
+    "extraMarks": false
+  },
+  "label": {
+    "show": true,
+    "title": "ASCII shade",
+    "caption": "字符明暗",
+    "color": "#e0e7d6",
+    "showMotionToggle": true
+  },
+  "layers": [
+    {
+      "name": "Shade",
+      "visible": true,
+      "opacity": 1,
+      "shape": "ascii",
+      "mode": "gradient",
+      "zone": "full",
+      "fill": "#f2f2ee",
+      "stroke": "#899b93",
+      "width": 0,
+      "hollow": false,
+      "union": false,
+      "size": 20,
+      "gap": 3,
+      "aspect": 0.62,
+      "rounding": 0,
+      "density": 100,
+      "cut": 12,
+      "scale": 160,
+      "range": 60,
+      "phase": 0,
+      "speed": 0.32,
+      "x": 0,
+      "y": 0,
+      "chars": "@%#*+=-:.",
+      "mouse": false,
+      "mouseStrength": 50,
+      "image": null
+    },
+    {
+      "name": "Red ASCII",
+      "visible": true,
+      "opacity": 1,
+      "shape": "ascii",
+      "mode": "snakes",
+      "zone": "full",
+      "fill": "#e8372b",
+      "stroke": "#899b93",
+      "width": 0,
+      "hollow": false,
+      "union": false,
+      "size": 20,
+      "gap": 3,
+      "aspect": 0.62,
+      "rounding": 0,
+      "density": 100,
+      "cut": 70,
+      "scale": 120,
+      "range": 0,
+      "phase": 0,
+      "speed": 0.32,
+      "x": 0,
+      "y": 0,
+      "chars": "#+",
+      "mouse": false,
+      "mouseStrength": 50,
+      "image": null
+    }
+  ]
+}

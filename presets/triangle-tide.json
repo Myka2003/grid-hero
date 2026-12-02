@@ -1,0 +1,90 @@
+{
+  "version": 1,
+  "seed": 5,
+  "canvas": {
+    "width": 900,
+    "height": 900,
+    "background": "#23241e",
+    "transparent": false,
+    "fit": "cover",
+    "anchorX": 0.5,
+    "anchorY": 0.5,
+    "maxDpr": 2
+  },
+  "motion": {
+    "autoplay": true,
+    "fps": 24,
+    "timeScale": 1
+  },
+  "interaction": {
+    "radius": 0.18,
+    "extraMarks": false
+  },
+  "label": {
+    "show": true,
+    "title": "Triangle tide",
+    "caption": "三角潮汐",
+    "color": "#e0e7d6",
+    "showMotionToggle": true
+  },
+  "layers": [
+    {
+      "name": "Tide",
+      "visible": true,
+      "opacity": 1,
+      "shape": "triangle",
+      "mode": "fractal",
+      "zone": "full",
+      "fill": "#b04fd8",
+      "stroke": "#899b93",
+      "width": 0,
+      "hollow": false,
+      "union": false,
+      "size": 18,
+      "gap": 2,
+      "aspect": 1,
+      "rounding": 0,
+      "density": 100,
+      "cut": 40,
+      "scale": 140,
+      "range": 70,
+      "phase": 0,
+      "speed": 0.32,
+      "x": 0,
+      "y": 0,
+      "chars": "@%#*+=-:.",
+      "mouse": false,
+      "mouseStrength": 50,
+      "image": null
+    },
+    {
+      "name": "Crest",
+      "visible": true,
+      "opacity": 1,
+      "shape": "triangle",
+      "mode": "snakes",
+      "zone": "full",
+      "fill": "#33d6a0",
+      "stroke": "#899b93",
+      "width": 0,
+      "hollow": false,
+      "union": false,
+      "size": 18,
+      "gap": 2,
+      "aspect": 1,
+      "rounding": 0,
+      "density": 100,
+      "cut": 62,
+      "scale": 170,
+      "range": 0,
+      "phase": 0,
+      "speed": 0.32,
+      "x": 0,
+      "y": 0,
+      "chars": "@%#*+=-:.",
+      "mouse": false,
+      "mouseStrength": 50,
+      "image": null
+    }
+  ]
+}

@@ -1,0 +1,90 @@
+{
+  "version": 1,
+  "seed": 9,
+  "canvas": {
+    "width": 900,
+    "height": 900,
+    "background": "#0b0b0b",
+    "transparent": false,
+    "fit": "cover",
+    "anchorX": 0.5,
+    "anchorY": 0.5,
+    "maxDpr": 2
+  },
+  "motion": {
+    "autoplay": true,
+    "fps": 24,
+    "timeScale": 1
+  },
+  "interaction": {
+    "radius": 0.18,
+    "extraMarks": false
+  },
+  "label": {
+    "show": true,
+    "title": "Rings",
+    "caption": "环与核",
+    "color": "#e0e7d6",
+    "showMotionToggle": true
+  },
+  "layers": [
+    {
+      "name": "Rings",
+      "visible": true,
+      "opacity": 1,
+      "shape": "dot",
+      "mode": "smooth",
+      "zone": "full",
+      "fill": "#899b93",
+      "stroke": "#f3c31c",
+      "width": 2.2,
+      "hollow": true,
+      "union": false,
+      "size": 34,
+      "gap": 4,
+      "aspect": 1,
+      "rounding": 0,
+      "density": 100,
+      "cut": 30,
+      "scale": 150,
+      "range": 85,
+      "phase": 0,
+      "speed": 0.32,
+      "x": 0,
+      "y": 0,
+      "chars": "@%#*+=-:.",
+      "mouse": false,
+      "mouseStrength": 50,
+      "image": null
+    },
+    {
+      "name": "Cores",
+      "visible": true,
+      "opacity": 1,
+      "shape": "dot",
+      "mode": "snakes",
+      "zone": "full",
+      "fill": "#e8372b",
+      "stroke": "#899b93",
+      "width": 0,
+      "hollow": false,
+      "union": false,
+      "size": 8,
+      "gap": 30,
+      "aspect": 1,
+      "rounding": 0,
+      "density": 100,
+      "cut": 50,
+      "scale": 120,
+      "range": 0,
+      "phase": 0,
+      "speed": 0.32,
+      "x": 17,
+      "y": 17,
+      "chars": "@%#*+=-:.",
+      "mouse": false,
+      "mouseStrength": 50,
+      "image": null
+    }
+  ]
+}

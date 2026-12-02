@@ -1,0 +1,61 @@
+{
+  "version": 1,
+  "seed": 74,
+  "canvas": {
+    "width": 640,
+    "height": 1024,
+    "background": "#211e1d",
+    "transparent": false,
+    "fit": "cover",
+    "anchorX": 0.5,
+    "anchorY": 0.5,
+    "maxDpr": 2
+  },
+  "motion": {
+    "autoplay": true,
+    "fps": 24,
+    "timeScale": 1
+  },
+  "interaction": {
+    "radius": 0.18,
+    "extraMarks": false
+  },
+  "label": {
+    "show": true,
+    "title": "Halftone fade",
+    "caption": "半调渐隐",
+    "color": "#e0e7d6",
+    "showMotionToggle": true
+  },
+  "layers": [
+    {
+      "name": "Halftone",
+      "visible": true,
+      "opacity": 1,
+      "shape": "dot",
+      "mode": "gradient",
+      "zone": "full",
+      "fill": "#d8d4cf",
+      "stroke": "#899b93",
+      "width": 0,
+      "hollow": false,
+      "union": false,
+      "size": 12,
+      "gap": 1,
+      "aspect": 1,
+      "rounding": 0,
+      "density": 100,
+      "cut": 0,
+      "scale": 122,
+      "range": 100,
+      "phase": 0,
+      "speed": 0.32,
+      "x": 0,
+      "y": 0,
+      "chars": "@%#*+=-:.",
+      "mouse": false,
+      "mouseStrength": 50,
+      "image": null
+    }
+  ]
+}

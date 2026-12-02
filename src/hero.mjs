@@ -1,5 +1,5 @@
-import {normalizeScene} from './config.mjs?v=1';
-import {animated, backingSize, makeSchedule, renderLayer, viewport} from './renderer.mjs?v=1';
+import {normalizeScene, presetFromSearch} from './config.mjs?v=2';
+import {animated, backingSize, makeSchedule, renderLayer, viewport} from './renderer.mjs?v=2';
 
 const canvas = document.getElementById('grid');
 const button = document.getElementById('motion');
@@ -146,9 +146,13 @@ function mount(scene) {
   syncMotion();
 }
 
+// ?preset=<slug> renders one of the bundled presets instead of scene.json,
+// which is how the dashboard can pick artwork without carrying a copy of it.
 try {
-  const response = await fetch(new URL('../scene.json', import.meta.url), {cache: 'no-cache'});
-  if (!response.ok) throw new Error(`scene.json returned ${response.status}`);
+  const slug = presetFromSearch(location.search);
+  const source = slug ? `../presets/${slug}.json` : '../scene.json';
+  const response = await fetch(new URL(source, import.meta.url), {cache: 'no-cache'});
+  if (!response.ok) throw new Error(`${source} returned ${response.status}`);
   mount(normalizeScene(await response.json()));
 } catch (e) {
   console.error(`Grid configuration: ${e.message}`);

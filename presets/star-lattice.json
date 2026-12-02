@@ -1,0 +1,90 @@
+{
+  "version": 1,
+  "seed": 909,
+  "canvas": {
+    "width": 900,
+    "height": 900,
+    "background": "#3a141b",
+    "transparent": false,
+    "fit": "cover",
+    "anchorX": 0.5,
+    "anchorY": 0.5,
+    "maxDpr": 2
+  },
+  "motion": {
+    "autoplay": true,
+    "fps": 24,
+    "timeScale": 1
+  },
+  "interaction": {
+    "radius": 0.18,
+    "extraMarks": false
+  },
+  "label": {
+    "show": true,
+    "title": "Star lattice",
+    "caption": "星格",
+    "color": "#e0e7d6",
+    "showMotionToggle": true
+  },
+  "layers": [
+    {
+      "name": "Field",
+      "visible": true,
+      "opacity": 1,
+      "shape": "dot",
+      "mode": "smooth",
+      "zone": "full",
+      "fill": "#f6e3d6",
+      "stroke": "#899b93",
+      "width": 0,
+      "hollow": false,
+      "union": false,
+      "size": 3,
+      "gap": 15,
+      "aspect": 1,
+      "rounding": 0,
+      "density": 70,
+      "cut": 0,
+      "scale": 110,
+      "range": 60,
+      "phase": 0,
+      "speed": 0.32,
+      "x": 6,
+      "y": 6,
+      "chars": "@%#*+=-:.",
+      "mouse": false,
+      "mouseStrength": 50,
+      "image": null
+    },
+    {
+      "name": "Star lattice",
+      "visible": true,
+      "opacity": 1,
+      "shape": "rounded-star",
+      "mode": "blobs",
+      "zone": "full",
+      "fill": "#ff9fb4",
+      "stroke": "#899b93",
+      "width": 0,
+      "hollow": false,
+      "union": false,
+      "size": 28,
+      "gap": 5,
+      "aspect": 1,
+      "rounding": 0,
+      "density": 100,
+      "cut": 22,
+      "scale": 150,
+      "range": 55,
+      "phase": 0,
+      "speed": 0.32,
+      "x": 0,
+      "y": 0,
+      "chars": "@%#*+=-:.",
+      "mouse": false,
+      "mouseStrength": 50,
+      "image": null
+    }
+  ]
+}
