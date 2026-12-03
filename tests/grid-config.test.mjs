@@ -209,3 +209,17 @@ test('a height that occludes refuses blends that need the layers below', () => {
   // normal blend with both is fine
   assert.doesNotThrow(() => scene({layers: [{blend: 'normal', depth: {order: 'row', extrude: 30}}]}));
 });
+
+test('a layer whose depth reads the field keeps repainting', () => {
+  // `bands` advances its phase, and depth.from: field reads that phase directly to set
+  // height. With no gate to move, the old rule called the layer still and it froze.
+  const s = scene({layers: [{
+    mode: 'bands', speed: .25, cut: 0, range: 0, density: 100,
+    depth: {from: 'field', swell: 400},
+  }]});
+  assert.equal(animated(s.layers[0]), true, 'field-driven depth must animate');
+
+  // Without depth, a still field is still still: the old behaviour stands.
+  const flat = scene({layers: [{mode: 'bands', speed: .25, cut: 0, range: 0}]});
+  assert.equal(animated(flat.layers[0]), false);
+});

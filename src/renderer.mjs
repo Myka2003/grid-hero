@@ -260,7 +260,11 @@ export const BLENDS = {
 export function animated(l) {
   const f = l.field;
   const still = m => m === 'random' || m === 'image' || ((m === 'radial' || m === 'linear') && !f.warp);
-  const drifts = (l.cut > 0 || l.range > 0) && !(still(l.mode) && (!f.with || still(f.with.mode)));
+  const moves = !(still(l.mode) && (!f.with || still(f.with.mode)));
+  // Depth read from the field spends that field on height instead of on the gate, so a
+  // layer with no gate to move still has something to repaint.
+  const fromField = l.depth && l.depth.from === 'field' && hasDepth(l);
+  const drifts = ((l.cut > 0 || l.range > 0) && moves) || (fromField && moves);
   return l.visible && l.speed !== 0 && l.opacity > 0 && l.density > 0 && (drifts || f.pulse > 0);
 }
 
