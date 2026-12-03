@@ -1,5 +1,5 @@
-import {normalizeScene, presetFromSearch} from './config.mjs?v=10';
-import {BLENDS, animated, backingSize, focusPoint, hasDepth, makeSchedule, renderLayer, viewport} from './renderer.mjs?v=10';
+import {normalizeScene, presetFromSearch} from './config.mjs?v=11';
+import {BLENDS, animated, backingSize, focusPoint, hasDepth, makeSchedule, renderLayer, viewport} from './renderer.mjs?v=11';
 
 const canvas = document.getElementById('grid');
 const button = document.getElementById('motion');
@@ -215,4 +215,7 @@ try {
   offerPresets(slug);
 } catch (e) {
   console.error(`Grid configuration: ${e.message}`);
+  // A bad slug would otherwise leave an empty frame with no way out. The picker
+  // still knows the real names, so offer it and let the viewer leave.
+  offerPresets('');
 }
