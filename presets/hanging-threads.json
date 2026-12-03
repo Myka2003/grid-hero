@@ -1,0 +1,64 @@
+{
+  "version": 1,
+  "seed": 5147,
+  "canvas": {
+    "width": 1280,
+    "height": 384,
+    "background": "#151a17",
+    "transparent": false,
+    "fit": "cover",
+    "anchorX": 0.5,
+    "anchorY": 0.5,
+    "maxDpr": 2
+  },
+  "motion": {
+    "autoplay": true,
+    "fps": 24,
+    "timeScale": 1
+  },
+  "interaction": {
+    "radius": 0.18,
+    "extraMarks": false
+  },
+  "label": {
+    "show": true,
+    "title": "Hanging threads",
+    "caption": "垂丝",
+    "color": "#e6ecdf",
+    "showMotionToggle": true
+  },
+  "focus": {
+    "drift": 48,
+    "cycle": 17,
+    "reach": 78,
+    "mouse": 100
+  },
+  "layers": [
+    {
+      "name": "Threads",
+      "shape": "rectangle",
+      "mode": "smooth",
+      "fill": "#e6ecdf",
+      "size": 4,
+      "aspect": 1,
+      "gap": [
+        22,
+        0
+      ],
+      "density": 100,
+      "cut": 0,
+      "scale": 150,
+      "depth": {
+        "from": "focus",
+        "radius": 0.3,
+        "falloff": "bell",
+        "lift": 0,
+        "spread": 0,
+        "swell": 400,
+        "shade": 0,
+        "extrude": 0,
+        "order": "flat"
+      }
+    }
+  ]
+}

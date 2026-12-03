@@ -1,4 +1,4 @@
-import {BLENDS, MEET, cells} from './renderer.mjs?v=5';
+import {BLENDS, MEET, cells} from './renderer.mjs?v=6';
 
 export const SHAPES = ['dot', 'triangle', 'rectangle', 'rounded-star', 'binary', 'ascii',
   'ring', 'line', 'cross', 'arc', 'diagonal', 'rhombus'];
@@ -34,7 +34,9 @@ function read(value, schema, path) {
 const layerSchema = {
   name: ['', text(60)], shape: ['dot', oneOf(SHAPES)], mode: ['smooth', oneOf(MODES)], zone: ['full', oneOf(ZONES)],
   fill: ['#899b93', color], stroke: ['#899b93', color], width: [0, num(0, 12)],
-  size: [12, num(1, 120)], gap: [5, num(-24, 240)], aspect: [1, num(.1, 360)], rounding: [0, num(0, 100)],
+  size: [12, num(1, 120)],
+  gap: [5, v => num(-24, 240)(v) || (Array.isArray(v) && v.length === 2 && v.every(num(-24, 240)))],
+  aspect: [1, num(.1, 360)], rounding: [0, num(0, 100)],
   density: [100, num(0, 100)], cut: [42, num(0, 100)], scale: [120, num(8, 1000)], range: [0, num(0, 100)],
   phase: [0, num(-10000, 10000)], speed: [0.12, num(-2, 2)], x: [0, num(-4096, 4096)], y: [0, num(-4096, 4096)],
   salt: [0, num(0, 999999, true)], visible: [true, bool], opacity: [1, num(0, 1)],

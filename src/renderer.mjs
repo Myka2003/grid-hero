@@ -2,7 +2,10 @@
 export function grid(canvas, layer) {
   const h = layer.size;
   const w = h * (['rectangle', 'ascii', 'line'].includes(layer.shape) ? layer.aspect : 1);
-  const dx = Math.max(3, w + layer.gap), dy = Math.max(3, h + layer.gap);
+  // One number keeps both axes equal. A pair opens them separately, which is how a
+  // weave gets two directions or a hatching stays unbroken one way and parted the other.
+  const [gx, gy] = Array.isArray(layer.gap) ? layer.gap : [layer.gap, layer.gap];
+  const dx = Math.max(3, w + gx), dy = Math.max(3, h + gy);
   return {w, h, dx, dy,
     i0: Math.floor((-w - layer.x) / dx), i1: Math.floor((canvas.width + w - layer.x) / dx),
     j0: Math.floor((-h - layer.y) / dy), j1: Math.floor((canvas.height + h - layer.y) / dy)};

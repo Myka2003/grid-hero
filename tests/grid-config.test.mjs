@@ -223,3 +223,24 @@ test('a layer whose depth reads the field keeps repainting', () => {
   const flat = scene({layers: [{mode: 'bands', speed: .25, cut: 0, range: 0}]});
   assert.equal(animated(flat.layers[0]), false);
 });
+
+test('gap can hold a different pitch on each axis', () => {
+  // A single number keeps meaning both axes, so every existing scene is untouched.
+  const one = scene({layers: [{size: 4, gap: 22}]}).layers[0];
+  assert.equal(one.gap, 22);
+  const g = grid({width: 1280, height: 384}, one);
+  assert.equal(g.dy, 26);
+  assert.equal(g.dx, 26);
+
+  // A pair separates them: wide across, none down. That is what a ribbon needs —
+  // the strands stay continuous while the gaps between them open up.
+  const pair = scene({layers: [{size: 4, aspect: 1, gap: [22, 0]}]}).layers[0];
+  const p = grid({width: 1280, height: 384}, pair);
+  assert.equal(p.dx, 26, 'across keeps the wide pitch');
+  assert.equal(p.dy, 4, 'down closes to the mark height, so rows touch');
+
+  // Either half may be omitted, and a bad shape is refused like any other value.
+  for (const bad of [[1], [1, 2, 3], ['a', 0], [0, null]]) {
+    assert.throws(() => scene({layers: [{gap: bad}]}), /layers\[0\]\.gap/);
+  }
+});

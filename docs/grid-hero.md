@@ -30,6 +30,7 @@ images/         可选，mode: "image" 用的本地图片
 | 标识与可见性 | `name`、`visible`、`opacity` (0–1)、`salt` (0–999999；省略时用图层索引 × 101) |
 | 笔触 | `shape`: `dot`, `triangle`, `rectangle`, `rounded-star`, `binary`, `ascii`, `ring`（环）, `line`（短线，受 `aspect`）, `cross`（十字）, `arc`（Truchet 四分之一弧，转动后首尾相接）, `diagonal`（半格三角）、`rhombus`（菱形，三个共享格位就是等距立方）；`fill` / `stroke` (`#rrggbb`)、`width` (0–12)、`hollow`、`union`、`chars` (1–64 字符) |
 | 格网 | `size` (1–120)、`gap` (−24–240)、`aspect` (0.1–360，仅 `rectangle` / `ascii` / `line`)、`rounding` (0–100，仅矩形)、`x` / `y` (−4096–4096) |
+| 分轴间距 | `gap` 可写成 `[x, y]`：一轴闭合（设成 `-size`）让笔触连成丝，另一轴张开让丝彼此分开。配 `depth.swell` 就是丝带锥度——薄行各自按高度取宽，叠起来自然收窄，不需要会“收窄”的形状 |
 | 强度 | `mode`：噪声类 `random`, `smooth`, `fractal`, `snakes`, `blobs`, `drift`, `gradient`, `image`；几何类 `radial`（圆盘，半径 = `scale`）, `linear`（直线渐变）, `bands`（条带）, `ripple`（同心环）, `spiral`（螺旋）。`scale` (8–1000)、`density` / `cut` / `range` (0–100) |
 | 区域 | `zone`: `full`, `diagonal`, `upper-island`, `lower-island`, `crosscurrent`, `orbit`；`bounds` `[x0, y0, x1, y1]`（0–1，与 `zone` 取交集） |
 | 合成 | `blend`: `normal`, `multiply`, `screen`, `overlay`, `darken`, `lighten`, `difference`, `add`, `mask`（只画在下方已有笔触上）, `knockout`（挖空下方图层） |
