@@ -14,6 +14,20 @@ canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%
 .label { border-left: 1px solid currentColor; padding: 10px 16px; background: linear-gradient(90deg, #17211fe8, #17211f00); }
 .label p { margin: 0 0 5px; letter-spacing: .22em; font: 500 10px/1.35 ui-monospace, monospace; letter-spacing: .22em; }
 h1 { font-size: clamp(24px, 4vw, 48px); font-weight: 450; line-height: 1.07; letter-spacing: -.045em; margin: 0; overflow-wrap: anywhere; }
+.tools { margin-inline-start: auto; display: flex; align-items: center; gap: 10px; pointer-events: none; }
+.pick { pointer-events: auto; display: block; position: relative; }
+.pick::after { content: ""; position: absolute; right: 14px; top: 50%; margin-top: -2px; border: 4px solid transparent; border-top-color: currentColor; opacity: .7; pointer-events: none; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+#preset {
+  appearance: none; padding: 10px 34px 10px 14px; cursor: pointer;
+  border: 1px solid #ffffff42; border-radius: 22px;
+  background: #101916d9; color: inherit;
+  font: 12px/1.2 ui-monospace, monospace; letter-spacing: .06em;
+  max-width: min(46vw, 14rem); text-overflow: ellipsis;
+}
+#preset:hover { background: #283c34; }
+#preset:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+#preset option { background: #101916; color: #e0e7d6; }
 #motion { margin-inline-start: auto; pointer-events: auto; flex-shrink: 0; width: 44px; height: 44px; border: 1px solid #ffffff42; border-radius: 50%; background: #101916d9; color: inherit; font: 14px system-ui; cursor: pointer; }
 #motion:hover { background: #283c34; }
 #motion:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }

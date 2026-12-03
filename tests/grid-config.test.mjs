@@ -361,3 +361,26 @@ test('the renderer asks for a face the page actually ships', async () => {
   const licence = await readFile(new URL('../src/fonts/OFL.txt', import.meta.url), 'utf8');
   assert.match(licence, /SIL Open Font License/i);
 });
+
+// ---- the preset menu --------------------------------------------------------
+
+test('the picker reads its list from the gallery, not a copy', async () => {
+  const {readFile} = await import('node:fs/promises');
+  const hero = await readFile(new URL('../src/hero.mjs', import.meta.url), 'utf8');
+  const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+
+  // The page must have somewhere to put the menu.
+  assert.match(html, /<select id="preset"/, 'index.html needs the select');
+
+  // And the list has to come from presets/index.json, so adding a preset cannot
+  // leave the menu listing a set that no longer exists.
+  assert.match(hero, /presets\/index\.json/, 'menu must read the shared index');
+  assert.match(hero, /searchParams\.set\('preset'/, 'choosing must rewrite the query');
+  assert.match(hero, /searchParams\.delete\('preset'\)/, 'choosing Default must clear it');
+
+  // A failed fetch must leave the picture alone rather than throw.
+  const start = hero.indexOf('async function offerPresets');
+  const end = hero.indexOf('\n}', hero.indexOf('select.addEventListener', start));
+  const body = hero.slice(start, end);
+  assert.match(body, /catch\s*\{/, 'a failed list fetch must be caught');
+});

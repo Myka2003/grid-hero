@@ -1,5 +1,5 @@
-import {normalizeScene, presetFromSearch} from './config.mjs?v=9';
-import {BLENDS, animated, backingSize, focusPoint, hasDepth, makeSchedule, renderLayer, viewport} from './renderer.mjs?v=9';
+import {normalizeScene, presetFromSearch} from './config.mjs?v=10';
+import {BLENDS, animated, backingSize, focusPoint, hasDepth, makeSchedule, renderLayer, viewport} from './renderer.mjs?v=10';
 
 const canvas = document.getElementById('grid');
 const button = document.getElementById('motion');
@@ -165,6 +165,44 @@ async function ready() {
   } catch {}
 }
 
+// A picker for the bundled scenes. The list is read from presets/index.json so the
+// gallery and the menu cannot drift apart; choosing one rewrites the query and lets
+// the frame reload, which keeps the address copyable and the code on one path.
+async function offerPresets(activeSlug) {
+  const select = document.getElementById('preset');
+  const wrap = select && select.closest('.pick');
+  if (!select || !wrap) return;
+
+  let entries;
+  try {
+    const response = await fetch(new URL('../presets/index.json', import.meta.url), {cache: 'no-cache'});
+    if (!response.ok) return;
+    entries = await response.json();
+  } catch {
+    return;   // no list, no menu; the picture still stands
+  }
+  if (!Array.isArray(entries) || !entries.length) return;
+
+  const add = (value, text) => {
+    const el = document.createElement('option');
+    el.value = value;
+    el.textContent = text;
+    select.append(el);
+  };
+  // scene.json is not part of the gallery, so it gets a line of its own.
+  add('', 'Default');
+  for (const e of entries) add(e.slug, e.title || e.name || e.slug);
+  select.value = activeSlug || '';
+  wrap.hidden = false;
+
+  select.addEventListener('change', () => {
+    const url = new URL(location.href);
+    if (select.value) url.searchParams.set('preset', select.value);
+    else url.searchParams.delete('preset');
+    location.replace(url);
+  });
+}
+
 // ?preset=<slug> renders one of the bundled presets instead of scene.json,
 // which is how the dashboard can pick artwork without carrying a copy of it.
 try {
@@ -174,6 +212,7 @@ try {
   const response = await fetch(new URL(source, import.meta.url), {cache: 'no-cache'});
   if (!response.ok) throw new Error(`${source} returned ${response.status}`);
   mount(normalizeScene(await response.json()));
+  offerPresets(slug);
 } catch (e) {
   console.error(`Grid configuration: ${e.message}`);
 }
