@@ -1,7 +1,7 @@
 import {BLENDS, MEET, cells} from './renderer.mjs?v=4';
 
 export const SHAPES = ['dot', 'triangle', 'rectangle', 'rounded-star', 'binary', 'ascii',
-  'ring', 'line', 'cross', 'arc', 'diagonal'];
+  'ring', 'line', 'cross', 'arc', 'diagonal', 'rhombus'];
 export const MODES = ['random', 'smooth', 'fractal', 'snakes', 'blobs', 'image', 'drift', 'gradient',
   'radial', 'linear', 'bands', 'ripple', 'spiral'];
 export const INKS = ['field', 'x', 'y', 'cell'];
@@ -41,7 +41,7 @@ const layerSchema = {
   chars: ['@%#*+=-:.', s => text(64)(s) && s.length > 0], hollow: [false, bool], union: [false, bool],
   mouse: [false, bool], mouseStrength: [50, num(0, 100)], image: [null, s => s === null || imageName(s)],
   blend: ['normal', oneOf(Object.keys(BLENDS))], bounds: [[0, 0, 1, 1], bounds],
-  field: [{}, object], lattice: [{}, object], mark: [{}, object], ink: [{}, object],
+  field: [{}, object], lattice: [{}, object], mark: [{}, object], ink: [{}, object], depth: [{}, object],
 };
 
 // Four optional dimensions of a layer. Omitted, each one leaves the original look untouched.
@@ -63,6 +63,16 @@ const parts = {
     colors: [[], palette], by: ['field', oneOf(INKS)], dither: [0, num(0, 100)],
     offset: [[0, 0], pair(-24, 24)], glow: [0, num(0, 40)], grain: [0, num(0, 100)],
   },
+  // How far marks stand out of the plane, and what that height does to them.
+  // `from` picks where the height comes from; the rest scale its consequences.
+  // `order: row` draws back to front so a lifted mark covers the one behind it.
+  depth: {
+    from: ['focus', oneOf(['focus', 'field', 'gradient'])],
+    radius: [.18, num(.02, .6)], falloff: ['dome', oneOf(['dome', 'bell', 'linear'])],
+    lift: [0, num(-200, 200)], spread: [0, num(-300, 300)],
+    swell: [0, num(-100, 400)], shade: [0, num(0, 100)],
+    extrude: [0, num(0, 300)], order: ['flat', oneOf(['flat', 'row'])],
+  },
 };
 const meeting = {
   mode: ['smooth', oneOf(MODES.filter(m => m !== 'image'))], scale: [null, v => v === null || num(8, 1000)(v)],
@@ -72,7 +82,7 @@ const meeting = {
 export function normalizeScene(input) {
   const s = read(input, {
     version: [null, v => v === 1], seed: [2147, num(0, 999999, true)],
-    canvas: [{}, object], motion: [{}, object], interaction: [{}, object], label: [{}, object],
+    canvas: [{}, object], motion: [{}, object], interaction: [{}, object], label: [{}, object], focus: [null, v => v === null || object(v)],
     layers: [null, a => Array.isArray(a) && a.length >= 1 && a.length <= 16],
   }, 'scene');
   s.canvas = read(s.canvas, {
@@ -84,6 +94,11 @@ export function normalizeScene(input) {
   s.motion = read(s.motion, {
     autoplay: [true, bool], fps: [24, num(6, 60, true)], timeScale: [1, num(0, 4)],
   }, 'motion');
+  // One focus point, two additive drivers: drift runs on its own, mouse pulls it.
+  s.focus = read(s.focus ?? {}, {
+    drift: [0, num(0, 100)], cycle: [4.5, num(.5, 60)],
+    reach: [76, num(0, 100)], mouse: [100, num(0, 100)],
+  }, 'focus');
   s.interaction = read(s.interaction, {
     radius: [.18, num(.02, .5)], extraMarks: [true, bool],
   }, 'interaction');
@@ -109,6 +124,13 @@ export function normalizeScene(input) {
     l.ink.colors = [...l.ink.colors];
     l.ink.offset = [...l.ink.offset];
     if (l.mode === 'image' && !l.image) fail(`${path}.image`, 'image mode requires a local raster filename');
+    // A height that occludes cannot share a blend that needs the finished layers below.
+    if (l.depth.order === 'row' && (l.blend === 'mask' || l.blend === 'knockout')) {
+      fail(`${path}.depth.order`, 'row ordering cannot be combined with mask or knockout');
+    }
+    if (l.depth.extrude > 0 && l.blend !== 'normal') {
+      fail(`${path}.depth.extrude`, 'extrude needs blend: normal so its side wall stays visible');
+    }
     // All layers are limited, including hidden layers that can later be enabled.
     const n = cells(s.canvas, l);
     total += n;

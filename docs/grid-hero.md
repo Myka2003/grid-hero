@@ -17,7 +17,7 @@ images/         可选，mode: "image" 用的本地图片
 
 | 位置 | 选项 |
 |---|---|
-| 根配置 | `version: 1`；`seed` 整数 0–999999；`layers` 1–16 层，按从底到顶绘制 |
+| 根配置 | `version: 1`；`seed` 整数 0–999999；`layers` 1–16 层，按从底到顶绘制；`focus` 见下 |
 | `canvas` | `width` / `height` 64–4096（构图坐标，不是显示尺寸）；`background` 十六进制 `#rrggbb`；`transparent`；`fit` (`cover` 裁切 / `contain` 完整显示)；`anchorX` / `anchorY` 0–1 决定裁切对齐；`maxDpr` 1–3 |
 | `motion` | `autoplay`；`fps` 整数 6–60；`timeScale` 0–4（0 等于静止） |
 | `interaction` | `radius` 0.02–0.5（相对画幅短边）；`extraMarks` 允许在格点之间补点 |
@@ -28,7 +28,7 @@ images/         可选，mode: "image" 用的本地图片
 | 类别 | 选项 |
 |---|---|
 | 标识与可见性 | `name`、`visible`、`opacity` (0–1)、`salt` (0–999999；省略时用图层索引 × 101) |
-| 笔触 | `shape`: `dot`, `triangle`, `rectangle`, `rounded-star`, `binary`, `ascii`, `ring`（环）, `line`（短线，受 `aspect`）, `cross`（十字）, `arc`（Truchet 四分之一弧，转动后首尾相接）, `diagonal`（半格三角）；`fill` / `stroke` (`#rrggbb`)、`width` (0–12)、`hollow`、`union`、`chars` (1–64 字符) |
+| 笔触 | `shape`: `dot`, `triangle`, `rectangle`, `rounded-star`, `binary`, `ascii`, `ring`（环）, `line`（短线，受 `aspect`）, `cross`（十字）, `arc`（Truchet 四分之一弧，转动后首尾相接）, `diagonal`（半格三角）、`rhombus`（菱形，三个共享格位就是等距立方）；`fill` / `stroke` (`#rrggbb`)、`width` (0–12)、`hollow`、`union`、`chars` (1–64 字符) |
 | 格网 | `size` (1–120)、`gap` (−24–240)、`aspect` (0.1–360，仅 `rectangle` / `ascii` / `line`)、`rounding` (0–100，仅矩形)、`x` / `y` (−4096–4096) |
 | 强度 | `mode`：噪声类 `random`, `smooth`, `fractal`, `snakes`, `blobs`, `drift`, `gradient`, `image`；几何类 `radial`（圆盘，半径 = `scale`）, `linear`（直线渐变）, `bands`（条带）, `ripple`（同心环）, `spiral`（螺旋）。`scale` (8–1000)、`density` / `cut` / `range` (0–100) |
 | 区域 | `zone`: `full`, `diagonal`, `upper-island`, `lower-island`, `crosscurrent`, `orbit`；`bounds` `[x0, y0, x1, y1]`（0–1，与 `zone` 取交集） |
@@ -56,6 +56,41 @@ images/         可选，mode: "image" 用的本地图片
 | | `offset` `[dx, dy]` (−24–24) | 第 n 种颜色偏移 n 倍，像套色没对准的孔版印刷 |
 | | `glow` (0–40) | 笔触以自身颜色发光 |
 | | `grain` (0–100) | 纸纹咬进墨里，空格不受影响 |
+
+### 第五个维度：`depth`（隆起）
+
+`field`/`lattice`/`mark`/`ink` 管的是平面内的排布。`depth` 给每个格点一个**高度**，这是项目里唯一和纵深有关的东西。
+
+| 键 | 取值 | 作用 |
+|---|---|---|
+| `from` | `focus`（到焦点的距离）、`field`（本层强度）、`gradient`（自上而下） | 高度从哪来 |
+| `radius` | 0.02–0.6 | `from: focus` 的作用半径，按短边比例 |
+| `falloff` | `dome`（半球）、`bell`（平顶软边）、`linear` | 高度随距离怎么落 |
+| `lift` | −200–200 | 高度把笔触上下移动多少像素 |
+| `spread` | −300–300 | 沿半径向外推多少（占半径的百分比） |
+| `swell` | −100–400 | 高度把笔触放大多少（%） |
+| `shade` | 0–100 | 高度改用颜色表达：越高越靠 `ink.colors` 的前端。要 2–4 个色才看得出 |
+| `extrude` | 0–300 | 每个笔触向下拉出侧壁。柱子、方块都靠它 |
+| `order` | `flat`（默认，全部一起画）、`row`（从后往前逐行画） | `row` 才有遮挡：近处的行盖住远处的行 |
+
+**`swell` 要明显大于 `spread`，否则中间会凹成一个洞。** 经验上 `swell` 至少是 `spread` 的三倍。
+
+`order: row` 和 `extrude` 只在 `blend: normal` 下成立——它们需要“逐层完成后再叠”，而 `mask`/`knockout` 要读下层已画好的内容。违反会被校验直接拒掉并指出字段。
+
+### `focus`：一个点，两个驱动
+
+`depth` 的 `from: focus` 和每层的 `mouse` 都读同一个焦点。它的位置由两件事**相加**得到，不是二选一：
+
+| 键 | 取值 | 作用 |
+|---|---|---|
+| `drift` | 0–100 | 自己走：两道互质频率的正弦叠加，轨迹不重复。0 等于不动 |
+| `cycle` | 0.5–60 | 走完一轮多少秒 |
+| `reach` | 0–100 | 走到画幅多远的范围 |
+| `mouse` | 0–100 | 指针把漂移中的点拉过去多少。100 = 完全跟随；0 = 完全无视指针 |
+
+省略整个 `focus` 就是 `drift: 0, mouse: 100`——只跟鼠标，和自己动之前的行为一致。
+
+想让画面**不用鼠标也在动**，给 `drift` 一个值就行；想让鼠标也能介入，`mouse` 保持 100，两者自动叠加。
 
 ## 例子
 

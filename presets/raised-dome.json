@@ -1,0 +1,68 @@
+{
+  "version": 1,
+  "seed": 4210,
+  "canvas": {
+    "width": 1280,
+    "height": 384,
+    "background": "#f0ece2",
+    "transparent": false,
+    "fit": "cover",
+    "anchorX": 0.5,
+    "anchorY": 0.5,
+    "maxDpr": 2
+  },
+  "motion": {
+    "autoplay": true,
+    "fps": 24,
+    "timeScale": 1
+  },
+  "interaction": {
+    "radius": 0.18,
+    "extraMarks": false
+  },
+  "label": {
+    "show": true,
+    "title": "Raised dome",
+    "caption": "隆起",
+    "color": "#252a26",
+    "showMotionToggle": true
+  },
+  "focus": {
+    "drift": 46,
+    "cycle": 13,
+    "reach": 70,
+    "mouse": 100
+  },
+  "layers": [
+    {
+      "name": "Dome",
+      "shape": "dot",
+      "mode": "smooth",
+      "fill": "#2f3a33",
+      "size": 15,
+      "gap": 2,
+      "density": 100,
+      "cut": 0,
+      "scale": 150,
+      "ink": {
+        "colors": [
+          "#2f3a33",
+          "#7d8c7f",
+          "#c6cabf"
+        ],
+        "by": "field"
+      },
+      "depth": {
+        "from": "focus",
+        "radius": 0.34,
+        "falloff": "dome",
+        "lift": -10,
+        "spread": 7,
+        "swell": 128,
+        "shade": 100,
+        "extrude": 0,
+        "order": "flat"
+      }
+    }
+  ]
+}

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {normalizeScene} from '../src/config.mjs';
-import {animated, cells, field, grid, backingSize, makeSchedule, threshold} from '../src/renderer.mjs';
+import {animated, backingSize, cells, depthAt, field, focusPoint, grid, makeSchedule, threshold} from '../src/renderer.mjs';
 
 const raw = JSON.parse(await readFile(new URL('../scene.json', import.meta.url)));
 const minimal = (layer = {}) => ({version: 1, layers: [{...layer}]});
@@ -146,4 +146,66 @@ test('a polar lattice is budgeted by its rings, not by the rectangle around them
   const {i0, i1, j0, j1} = grid(s.canvas, s.layers[0]);
   assert.ok(n > 0 && n !== (i1 - i0 + 1) * (j1 - j0 + 1));
   assert.throws(() => normalizeScene(minimal({size: 1, gap: 2, lattice: {polar: true}})), /grid budget/);
+});
+
+// ---- focus and depth -------------------------------------------------------
+
+const scene = (extra = {}) => normalizeScene({version: 1, layers: [{}], ...extra});
+
+test('a scene without a focus block still follows the pointer exactly', () => {
+  const s = scene();
+  assert.deepEqual(s.focus, {drift: 0, cycle: 4.5, reach: 76, mouse: 100});
+  assert.equal(focusPoint(s, 3, null), null, 'no pointer and no drift means no focus');
+  assert.deepEqual(focusPoint(s, 3, {x: 90, y: 40}), {x: 90, y: 40, active: 1});
+});
+
+test('drift moves the focus on its own and never repeats', () => {
+  const s = scene({focus: {drift: 80, mouse: 0}});
+  const at = t => focusPoint(s, t, null);
+  const seen = new Set();
+  for (const t of [0, 1.1, 2.3, 3.7, 5.9]) {
+    const p = at(t);
+    assert.ok(p, 'a drifting focus exists without a pointer');
+    assert.ok(Math.abs(p.active - .8) < 1e-9);
+    seen.add(`${p.x.toFixed(3)},${p.y.toFixed(3)}`);
+  }
+  assert.equal(seen.size, 5, 'each sampled moment is a different point');
+});
+
+test('drift and pointer add up instead of one replacing the other', () => {
+  const s = scene({focus: {drift: 80, mouse: 50}});
+  const drift = focusPoint(s, 1.7, null);
+  const mixed = focusPoint(s, 1.7, {x: 900, y: 300});
+  assert.notEqual(mixed.x, drift.x, 'the pointer pulled the drifting point');
+  assert.ok(mixed.x > drift.x && mixed.x < 900, 'it moved toward the pointer without jumping onto it');
+});
+
+test('depth reads height from the focus, a field or a gradient', () => {
+  const base = scene({layers: [{depth: {lift: 40}}]}).layers[0].depth;
+  assert.equal(base.from, 'focus');
+  const focus = {x: 600, y: 192, active: 1};
+  const at = (x, y) => depthAt(base, {width: 1200, height: 384}, x, y, .9, focus);
+  assert.ok(at(600, 192) > .99, 'the cell under the focus is highest');
+  assert.equal(at(1200, 384), 0, 'the rim is flat');
+
+  const viaField = {...base, from: 'field'};
+  assert.equal(depthAt(viaField, {width: 1200, height: 384}, 0, 0, .42, null), .42);
+  const viaGradient = {...base, from: 'gradient'};
+  assert.equal(depthAt(viaGradient, {width: 1200, height: 384}, 0, 0, 0, null), 1);
+  assert.equal(depthAt(viaGradient, {width: 1200, height: 384}, 0, 384, 0, null), 0);
+});
+
+test('depth raises the grid budget instead of silently clipping', () => {
+  // Extrude does not add cells, so the budget must not change.
+  const plain = scene({layers: [{size: 12, gap: 5}]});
+  const deep = scene({layers: [{size: 12, gap: 5, depth: {lift: 60, extrude: 40, order: 'row'}}]});
+  assert.equal(cells(deep.canvas, deep.layers[0]), cells(plain.canvas, plain.layers[0]));
+});
+
+test('a height that occludes refuses blends that need the layers below', () => {
+  assert.throws(() => scene({layers: [{blend: 'mask', depth: {order: 'row'}}]}), /depth\.order/);
+  assert.throws(() => scene({layers: [{blend: 'knockout', depth: {order: 'row'}}]}), /depth\.order/);
+  assert.throws(() => scene({layers: [{blend: 'screen', depth: {extrude: 30}}]}), /depth\.extrude/);
+  // normal blend with both is fine
+  assert.doesNotThrow(() => scene({layers: [{blend: 'normal', depth: {order: 'row', extrude: 30}}]}));
 });

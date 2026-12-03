@@ -1,0 +1,61 @@
+{
+  "version": 1,
+  "seed": 7331,
+  "canvas": {
+    "width": 1280,
+    "height": 384,
+    "background": "#171b18",
+    "transparent": false,
+    "fit": "cover",
+    "anchorX": 0.5,
+    "anchorY": 0.5,
+    "maxDpr": 2
+  },
+  "motion": {
+    "autoplay": true,
+    "fps": 24,
+    "timeScale": 1
+  },
+  "interaction": {
+    "radius": 0.18,
+    "extraMarks": false
+  },
+  "label": {
+    "show": true,
+    "title": "Standing field",
+    "caption": "立柱场",
+    "color": "#e8ecdf",
+    "showMotionToggle": true
+  },
+  "focus": {
+    "drift": 34,
+    "cycle": 11,
+    "reach": 62,
+    "mouse": 100
+  },
+  "layers": [
+    {
+      "name": "Cylinders",
+      "shape": "dot",
+      "mode": "smooth",
+      "fill": "#e8ecdf",
+      "stroke": "#4a5a4c",
+      "size": 16,
+      "gap": 10,
+      "density": 100,
+      "cut": 0,
+      "scale": 150,
+      "depth": {
+        "from": "focus",
+        "radius": 0.3,
+        "falloff": "dome",
+        "lift": 34,
+        "spread": 0,
+        "swell": 0,
+        "shade": 0,
+        "extrude": 150,
+        "order": "row"
+      }
+    }
+  ]
+}

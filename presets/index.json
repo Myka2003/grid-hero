@@ -145,5 +145,26 @@
     "name": "Flow reeds",
     "layers": 2,
     "size": "1280x384"
+  },
+  {
+    "slug": "standing-field",
+    "title": "立柱场",
+    "name": "Standing field",
+    "layers": 1,
+    "size": "1280x384"
+  },
+  {
+    "slug": "raised-dome",
+    "title": "隆起",
+    "name": "Raised dome",
+    "layers": 1,
+    "size": "1280x384"
+  },
+  {
+    "slug": "slow-breath",
+    "title": "缓吸",
+    "name": "Slow breath",
+    "layers": 1,
+    "size": "1280x384"
   }
 ]

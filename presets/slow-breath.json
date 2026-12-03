@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "seed": 1907,
+  "canvas": {
+    "width": 1280,
+    "height": 384,
+    "background": "#171c1a",
+    "transparent": false,
+    "fit": "cover",
+    "anchorX": 0.5,
+    "anchorY": 0.5,
+    "maxDpr": 2
+  },
+  "motion": {
+    "autoplay": true,
+    "fps": 24,
+    "timeScale": 1
+  },
+  "interaction": {
+    "radius": 0.18,
+    "extraMarks": false
+  },
+  "label": {
+    "show": true,
+    "title": "Slow breath",
+    "caption": "缓吸",
+    "color": "#dfe6d9",
+    "showMotionToggle": true
+  },
+  "focus": {
+    "drift": 62,
+    "cycle": 16,
+    "reach": 82,
+    "mouse": 100
+  },
+  "layers": [
+    {
+      "name": "Field",
+      "shape": "ring",
+      "mode": "fractal",
+      "fill": "#dfe6d9",
+      "stroke": "#6d7f70",
+      "width": 1.1,
+      "size": 12,
+      "gap": 7,
+      "density": 88,
+      "cut": 30,
+      "scale": 190,
+      "depth": {
+        "from": "focus",
+        "radius": 0.42,
+        "falloff": "bell",
+        "lift": -6,
+        "spread": 10,
+        "swell": 96,
+        "shade": 0,
+        "extrude": 0,
+        "order": "flat"
+      }
+    }
+  ]
+}

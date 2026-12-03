@@ -1,5 +1,5 @@
 import {normalizeScene, presetFromSearch} from './config.mjs?v=4';
-import {BLENDS, animated, backingSize, makeSchedule, renderLayer, viewport} from './renderer.mjs?v=4';
+import {BLENDS, animated, backingSize, focusPoint, hasDepth, makeSchedule, renderLayer, viewport} from './renderer.mjs?v=4';
 
 const canvas = document.getElementById('grid');
 const button = document.getElementById('motion');
@@ -30,7 +30,6 @@ function mount(scene) {
     const buf = document.createElement('canvas');
     return {l, buf, context:buf.getContext('2d'), moving:animated(l), dirty:true};
   });
-  const canMove = motion.timeScale > 0 && layers.some(item => item.moving);
   const hero = canvas.closest('.hero');
   hero.style.setProperty('--ink', label.color);
   canvas.style.background = scene.canvas.transparent ? 'transparent' : scene.canvas.background;
@@ -39,6 +38,10 @@ function mount(scene) {
     document.getElementById('caption').textContent = label.caption;
     document.getElementById('title').textContent = label.title;
   }
+  // A drifting focus animates on its own, so depth layers keep repainting without a pointer.
+  const drifts = scene.focus.drift > 0;
+  const canMove = motion.timeScale > 0
+    && layers.some(item => item.moving || (drifts && hasDepth(item.l)));
   button.hidden = !label.showMotionToggle || !canMove;
 
   const schedule = makeSchedule(motion.fps);
@@ -59,10 +62,11 @@ function mount(scene) {
   }
   function paint() {
     context.clearRect(0,0,canvas.width,canvas.height);
+    const focus = focusPoint(scene, elapsed, pointer);
     for (const item of layers) {
       const {l, buf} = item;
       if (item.dirty) {
-        renderLayer(item.context, scene, l, view, l.phase + (item.moving ? elapsed*l.speed : 0), pointer, item.image);
+        renderLayer(item.context, scene, l, view, l.phase + (item.moving ? elapsed*l.speed : 0), pointer, item.image, focus);
         item.dirty = false;
       }
       // Blends act on the layers below, never on the CSS background, so a mask has something to hold.
@@ -78,7 +82,7 @@ function mount(scene) {
     const dt = running() ? schedule.step(now) : null;
     if (dt !== null) {
       elapsed += dt * motion.timeScale;
-      for (const item of layers) if (item.moving) item.dirty = true;
+      for (const item of layers) if (item.moving || (drifts && hasDepth(item.l))) item.dirty = true;
     }
     if (layers.some(l => l.dirty)) paint();
     queue();

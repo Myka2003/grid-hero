@@ -51,6 +51,43 @@ const bayer = (i, j) => BAYER[(j & 3) * 4 + (i & 3)];
 // Marks that tile into continuous paths snap to these steps, so turned cells meet.
 const SNAP = {arc: 90, diagonal: 90, line: 45, rectangle: 90};
 
+// The focus is one point with two additive drivers: a slow self-drift, and the
+// pointer pulling the drifting point toward itself. With drift 0 it is exactly
+// the pointer, so scenes written before this existed behave unchanged.
+export function focusPoint(scene, elapsed, pointer) {
+  const {drift, cycle, reach, mouse} = scene.focus;
+  const c = scene.canvas;
+  let x = c.width / 2, y = c.height / 2, active = 0;
+  if (drift > 0) {
+    const w = TAU / cycle, t = elapsed;
+    const ax = c.width * reach / 200, ay = c.height * reach / 200;
+    x += ax * (0.76 * Math.sin(w*t) + 0.2 * Math.sin(1.93*w*t + 1.2));
+    y += ay * (0.72 * Math.sin(0.75*w*t + 0.8) + 0.2 * Math.sin(1.37*w*t + 2.1));
+    active = drift / 100;
+  }
+  if (pointer && mouse > 0) {
+    const k = mouse / 100;
+    x += (pointer.x - x) * k;
+    y += (pointer.y - y) * k;
+    active = Math.max(active, k);
+  }
+  return active > 0 ? {x, y, active} : null;
+}
+
+// How far a cell stands out of the plane, 0..1. Depth is one number; lift,
+// spread, swell, shade and extrude all read from it.
+export function depthAt(dep, c, x, y, f, focus) {
+  if (dep.from === 'field') return clamp(f);
+  if (dep.from === 'gradient') return clamp(1 - y / c.height);
+  if (!focus) return 0;
+  const R = Math.min(c.width, c.height) * dep.radius;
+  const dist = Math.hypot(x - focus.x, y - focus.y);
+  if (dist >= R) return 0;
+  const u = 1 - dist / R;
+  const shape = dep.falloff === 'bell' ? u*u*(3 - 2*u) : dep.falloff === 'linear' ? u : Math.sqrt(u);
+  return shape * focus.active;
+}
+
 // One intensity source. Geometric modes are exact; `warp` is how they become organic.
 function sample(f, canvas, seed, x, y, i, j, phase, image) {
   if (f.mode === 'random') return hash(i, j, seed + 19);
@@ -161,6 +198,9 @@ function mark(p, l, x, y, w, h, turn) {
     }
     case 'diagonal':
       p.moveTo(x - a, y - b); p.lineTo(x + a, y - b); p.lineTo(x + a, y + b); p.closePath(); return;
+    case 'rhombus':
+      // One isometric face. Three of these on a shared lattice read as a cube.
+      p.moveTo(x, y - b); p.lineTo(x + a, y); p.lineTo(x, y + b); p.lineTo(x - a, y); p.closePath(); return;
     case 'triangle':
       p.moveTo(x,y-b); p.lineTo(x+a,y+b); p.lineTo(x-a,y+b); p.closePath(); return;
     case 'rectangle':
@@ -224,6 +264,12 @@ export function animated(l) {
   return l.visible && l.speed !== 0 && l.opacity > 0 && l.density > 0 && (drifts || f.pulse > 0);
 }
 
+// A layer whose marks stand out of the plane has to repaint whenever the focus moves.
+export function hasDepth(l) {
+  const d = l.depth;
+  return !!(d && (d.lift || d.spread || d.swell || d.shade || d.extrude));
+}
+
 // The threshold breathes on the layer's own phase clock, so layers with one speed inhale
 // together. `lag` (0–1) lets a cell fall behind the others: a breath turns into a shimmer.
 export function threshold(l, phase, lag = 0) {
@@ -248,7 +294,7 @@ function grain(ctx) {
 
 function inBounds([x0, y0, x1, y1], u, v) { return u >= x0 && u <= x1 && v >= y0 && v <= y1; }
 
-export function renderLayer(ctx, scene, l, view, phase, pointer, image) {
+export function renderLayer(ctx, scene, l, view, phase, pointer, image, focus) {
   const c = scene.canvas;
   ctx.setTransform(1,0,0,1,0,0);
   ctx.clearRect(0,0,ctx.canvas.width,ctx.canvas.height);
@@ -268,11 +314,12 @@ export function renderLayer(ctx, scene, l, view, phase, pointer, image) {
   const dither = ink.dither/100;
   const snap = SNAP[l.shape] && (mk.flow || mk.scatter) ? SNAP[l.shape] * RAD : 0;
   const weight = l.width || (l.hollow ? 1 : 0);
-  const strength = pointer && l.mouse ? l.mouseStrength / 100 : 0;
+  const dep = l.depth;
+  const strength = focus && l.mouse ? l.mouseStrength / 100 : 0;
   const radius = Math.min(c.width,c.height) * scene.interaction.radius;
   function boost(x,y) {
     if (!strength) return 0;
-    const d = Math.hypot(x - pointer.x, y - pointer.y);
+    const d = Math.hypot(x - focus.x, y - focus.y);
     return d >= radius ? 0 : strength * (1 - d / radius)**2;
   }
   ctx.lineWidth = weight || 1;
@@ -285,8 +332,24 @@ export function renderLayer(ctx, scene, l, view, phase, pointer, image) {
 
   // One batch list per ink keeps a multi-ink layer as cheap as a single-colour one.
   const batches = inks.map(() => []), paths = inks.map(() => new Path2D()), counts = inks.map(() => 0);
+  const walls = [];
   const texts = [];
   let fontSize;
+  // Back-to-front drawing: a row is flushed as soon as it is complete, so the row
+  // in front covers the one behind instead of merging into it.
+  const rowOrder = dep.order === 'row';
+  function flushRow() {
+    if (!walls.length && !texts.length && !counts.some(n => n)) return;
+    if (walls.length) {
+      ctx.fillStyle = ctx.shadowColor = l.stroke;
+      for (const w of walls) ctx.fill(w);
+      walls.length = 0;
+    }
+    batches.forEach((list, k) => { if (!list.length) return; ctx.fillStyle = ctx.shadowColor = inks[k]; for (const p of list) ctx.fill(p); list.length = 0; });
+    paths.forEach((p, k) => { ctx.fillStyle = ctx.shadowColor = inks[k]; ctx.fill(p); paths[k] = new Path2D(); counts[k] = 0; });
+    for (const args of texts) paintGlyph(...args, 'fillText');
+    texts.length = 0;
+  }
   function paintGlyph(text, x, y, h, w, k, turn, method) {
     if (fontSize !== h) { fontSize = h; ctx.font = `bold ${h}px monospace`; }
     ctx.fillStyle = ctx.shadowColor = inks[k];
@@ -325,12 +388,32 @@ export function renderLayer(ctx, scene, l, view, phase, pointer, image) {
     const f = field(l,c,s,x,y,i,j,phase,image);
     const d = dither ? bayer(i,j) * dither : 0;
     if (f + d * .5 < gate) return;
-    const size = 1 - (1-f)*l.range/100;
+    // One height per cell; lift, spread, swell, shade and extrude all read it.
+    const z = dep.lift || dep.spread || dep.swell || dep.shade || dep.extrude
+      ? depthAt(dep, c, x, y, f, focus) : 0;
+    if (z > 0) {
+      if (dep.lift) y -= dep.lift * z;
+      if (dep.spread && focus) {
+        const R = Math.min(c.width,c.height) * dep.radius;
+        const ox = x - focus.x, oy = y - focus.y, len = Math.hypot(ox,oy) || 1;
+        const push = dep.spread/100 * R * z;
+        x += ox/len * push; y += oy/len * push;
+      }
+    }
+    const size = (1 - (1-f)*l.range/100) * (1 + dep.swell/100 * z);
     const mw = (w + (k-1)*dx) * size, mh = (h + (k-1)*dy) * size;
     if (mh < .35) return;
-    const t = inks.length > 1 ? tone(f,gate,x,y,i,j) + d : 0;
+    let t = inks.length > 1 ? tone(f,gate,x,y,i,j) + d : 0;
+    // Shade turns height into ink: at 100 the colour comes only from how high the cell is.
+    if (dep.shade) t = lerp(t, 1 - z, dep.shade/100);
     const n = Math.max(0, Math.min(inks.length - 1, Math.floor(t * inks.length)));
     const a = heading(x,y,i,j,axis);
+    // A side wall behind the mark; rows drawn back to front so it hides what is behind.
+    if (dep.extrude > 0 && z > 0) {
+      const wall = new Path2D();
+      wall.rect(x - mw/2, y - mh*0.20, mw, dep.extrude * z);
+      walls.push(wall);
+    }
     if (glyph) {
       const args = [chars[Math.floor(hash(i,j,s+34)*chars.length)],x,y,Math.max(1,Math.round(mh)),mw,n,a];
       if (l.union) texts.push(args);
@@ -402,13 +485,16 @@ export function renderLayer(ctx, scene, l, view, phase, pointer, image) {
     if (lat.merge) {
       for (let j = jlo & ~3; j <= jhi; j += 4) for (let i = ilo & ~3; i <= ihi; i += 4) block(i,j,4);
     } else {
-      for (let j = jlo; j <= jhi; j++) for (let i = ilo; i <= ihi; i++) visit(...place(i,j),i,j,1,0);
+      for (let j = jlo; j <= jhi; j++) {
+        for (let i = ilo; i <= ihi; i++) visit(...place(i,j),i,j,1,0);
+        if (rowOrder) flushRow();
+      }
     }
   }
   if (strength && l.cut < 100 && scene.interaction.extraMarks) {
     const x0=l.x+dx/2, y0=l.y+dy/2, chance=density*density*(1-l.cut/100);
-    const minX=Math.max(xa,pointer.x-radius), maxX=Math.min(xb,pointer.x+radius);
-    const minY=Math.max(ya,pointer.y-radius), maxY=Math.min(yb,pointer.y+radius);
+    const minX=Math.max(xa,focus.x-radius), maxX=Math.min(xb,focus.x+radius);
+    const minY=Math.max(ya,focus.y-radius), maxY=Math.min(yb,focus.y+radius);
     for(let j=Math.ceil((minY-y0)/dy);j<=(maxY-y0)/dy;j++) {
       for(let i=Math.ceil((minX-x0)/dx);i<=(maxX-x0)/dx;i++) {
         const x=i*dx+x0, y=j*dy+y0;
@@ -417,6 +503,12 @@ export function renderLayer(ctx, scene, l, view, phase, pointer, image) {
     }
   }
   paths.forEach((p, k) => batches[k].push(p));
+  // Medial walls belong behind every cap of their row, so they go first when flushed.
+  if (walls.length) {
+    ctx.fillStyle = ctx.shadowColor = l.stroke;
+    for (const w of walls) ctx.fill(w);
+    walls.length = 0;
+  }
   // Each further ink is printed slightly off register, like a second pass through a press.
   const [ox, oy] = ink.offset;
   const pass = op => {
@@ -432,7 +524,7 @@ export function renderLayer(ctx, scene, l, view, phase, pointer, image) {
     pass('stroke');
     if (l.hollow) ctx.globalCompositeOperation = 'destination-out';
     pass('fill');
-  } else if (!l.hollow) pass('fill');
+  } else if (!l.hollow && !rowOrder) pass('fill');
   // Grain bites into the ink only, as if the paper showed through; empty cells stay clean.
   if (ink.grain) {
     ctx.shadowBlur = 0;
