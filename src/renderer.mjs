@@ -299,6 +299,48 @@ function grain(ctx) {
   return ctx.createPattern(grainTile, 'repeat');
 }
 
+// A handful of inks across a wide field reads as steps. `steps` fills between them,
+// interpolating in OKLab so the middle of a jump keeps its chroma instead of sagging
+// toward grey the way a straight sRGB blend does.
+export function rampFrom(stops, steps) {
+  if (!steps || steps <= stops.length) return stops;
+  const s2l = c => c <= .04045 ? c/12.92 : ((c + .055)/1.055)**2.4;
+  const l2s = c => c <= .0031308 ? 12.92*c : 1.055*c**(1/2.4) - .055;
+  const lin = h => [1,3,5].map(k => parseInt(h.slice(k, k+2), 16)/255).map(s2l);
+  const toLab = rgb => {
+    const r = rgb[0], g = rgb[1], b = rgb[2];
+    const l = .4122214708*r + .5363325363*g + .0514459929*b;
+    const m = .2119034982*r + .6806995451*g + .1073969566*b;
+    const q = .0883024619*r + .2817188376*g + .6299787005*b;
+    const L = Math.cbrt(l), M = Math.cbrt(m), S = Math.cbrt(q);
+    return [.2104542553*L + .7936177850*M - .0040720468*S,
+            1.9779984951*L - 2.4285922050*M + .4505937099*S,
+            .0259040371*L + .7827717662*M - .8086757660*S];
+  };
+  const fromLab = lab => {
+    const L = lab[0], a = lab[1], b = lab[2];
+    const l_ = L + .3963377774*a + .2158037573*b;
+    const m_ = L - .1055613458*a - .0638541728*b;
+    const s_ = L - .0894841775*a - 1.2914855480*b;
+    const l = l_**3, m = m_**3, q = s_**3;
+    return [4.0767416621*l - 3.3077115913*m + .2309699292*q,
+            -1.2684380046*l + 2.6097574011*m - .3413193965*q,
+            -.0041960863*l - .7034186147*m + 1.7076147010*q].map(l2s);
+  };
+  const span = stops.length - 1;
+  const labs = stops.map(h => toLab(lin(h)));
+  const out = [];
+  for (let k = 0; k < steps; k++) {
+    const u = k / (steps - 1) * span;
+    const i0 = Math.min(span, Math.floor(u)), i1 = Math.min(span, i0 + 1);
+    const w = u - i0;
+    const lab = [0,1,2].map(j => labs[i0][j] + (labs[i1][j] - labs[i0][j]) * w);
+    const to = v => Math.round(Math.max(0, Math.min(1, v)) * 255).toString(16).padStart(2, '0');
+    out.push('#' + fromLab(lab).map(to).join(''));
+  }
+  return out;
+}
+
 function inBounds([x0, y0, x1, y1], u, v) { return u >= x0 && u <= x1 && v >= y0 && v <= y1; }
 
 export function renderLayer(ctx, scene, l, view, phase, pointer, image, focus) {
@@ -317,7 +359,7 @@ export function renderLayer(ctx, scene, l, view, phase, pointer, image, focus) {
   const glyph = l.shape === 'ascii' || l.shape === 'binary';
   const chars = glyph ? Array.from(l.shape === 'binary' ? '01' : l.chars) : [];
   const density = l.density/100;
-  const inks = ink.colors.length ? ink.colors : [l.fill];
+  const inks = rampFrom(ink.colors.length ? ink.colors : [l.fill], ink.steps);
   const dither = ink.dither/100;
   const snap = SNAP[l.shape] && (mk.flow || mk.scatter) ? SNAP[l.shape] * RAD : 0;
   const weight = l.width || (l.hollow ? 1 : 0);

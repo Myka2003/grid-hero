@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {normalizeScene} from '../src/config.mjs';
-import {animated, backingSize, cells, depthAt, field, focusPoint, grid, makeSchedule, threshold} from '../src/renderer.mjs';
+import {animated, backingSize, cells, depthAt, field, focusPoint, grid, makeSchedule, rampFrom, threshold} from '../src/renderer.mjs';
 
 const raw = JSON.parse(await readFile(new URL('../scene.json', import.meta.url)));
 const minimal = (layer = {}) => ({version: 1, layers: [{...layer}]});
@@ -83,7 +83,7 @@ test('the four optional dimensions default to the original look', () => {
   assert.deepEqual(l.field, {angle: 0, stretch: 1, center: [.5, .5], warp: 0, pulse: 0, shimmer: 0, with: null});
   assert.deepEqual(l.lattice, {offset: 0, jitter: 0, merge: 0, polar: false});
   assert.deepEqual(l.mark, {turn: 0, scatter: 0, flow: false});
-  assert.deepEqual(l.ink, {colors: [], by: 'field', dither: 0, offset: [0, 0], glow: 0, grain: 0});
+  assert.deepEqual(l.ink, {colors: [], by: 'field', dither: 0, offset: [0, 0], glow: 0, grain: 0, steps: 0});
   assert.equal(l.blend, 'normal');
 });
 
@@ -242,5 +242,38 @@ test('gap can hold a different pitch on each axis', () => {
   // Either half may be omitted, and a bad shape is refused like any other value.
   for (const bad of [[1], [1, 2, 3], ['a', 0], [0, null]]) {
     assert.throws(() => scene({layers: [{gap: bad}]}), /layers\[0\]\.gap/);
+  }
+});
+
+test('few ink stops can become a continuous ramp', () => {
+  // Six stops across a field leaves visible steps; `steps` fills between them.
+  const stops = ['#141414', '#1a4a28', '#4a8a3c', '#efc255', '#ec6a4d', '#3f4bc4'];
+  const asIs = scene({layers: [{ink: {colors: stops}}]}).layers[0].ink;
+  assert.equal(asIs.steps, 0, 'omitted means no interpolation, so nothing changes');
+
+  const ramp = rampFrom(stops, 24);
+  assert.equal(ramp.length, 24);
+  assert.equal(ramp[0], stops[0], 'the ramp must start on the first stop');
+  assert.equal(ramp.at(-1), stops.at(-1), 'and end on the last');
+  assert.equal(new Set(ramp).size, 24, 'every step is its own colour');
+
+  // Steps land between the stops rather than on them: that is the whole point.
+  const between = ramp.filter(c => !stops.includes(c)).length;
+  assert.ok(between >= 18, `expected most steps to be new, got ${between}`);
+
+  // A ramp through grey keeps its greys neutral instead of drifting warm.
+  const grey = rampFrom(['#101010', '#f0f0f0'], 9);
+  for (const c of grey) {
+    const [r, g, b] = [1,3,5].map(k => parseInt(c.slice(k, k+2), 16));
+    assert.ok(Math.abs(r - g) <= 1 && Math.abs(g - b) <= 1, `${c} drifted off grey`);
+  }
+
+  // Fewer steps than stops is not a ramp; the stops themselves are returned.
+  assert.deepEqual(rampFrom(stops, 3), stops);
+
+  // Bounds are enforced like any other field.
+  assert.equal(scene({layers: [{ink: {steps: 48}}]}).layers[0].ink.steps, 48);
+  for (const bad of [-1, 49, 2.5, 'many']) {
+    assert.throws(() => scene({layers: [{ink: {steps: bad}}]}), /ink\.steps/);
   }
 });

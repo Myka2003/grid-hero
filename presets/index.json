@@ -173,5 +173,12 @@
     "name": "Hanging threads",
     "layers": 1,
     "size": "1280x384"
+  },
+  {
+    "slug": "aurora-ground",
+    "title": "极光底",
+    "name": "Aurora ground",
+    "layers": 1,
+    "size": "1280x384"
   }
 ]

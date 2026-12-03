@@ -1,4 +1,4 @@
-import {BLENDS, MEET, cells} from './renderer.mjs?v=6';
+import {BLENDS, MEET, cells} from './renderer.mjs?v=7';
 
 export const SHAPES = ['dot', 'triangle', 'rectangle', 'rounded-star', 'binary', 'ascii',
   'ring', 'line', 'cross', 'arc', 'diagonal', 'rhombus'];
@@ -64,6 +64,8 @@ const parts = {
   ink: {
     colors: [[], palette], by: ['field', oneOf(INKS)], dither: [0, num(0, 100)],
     offset: [[0, 0], pair(-24, 24)], glow: [0, num(0, 40)], grain: [0, num(0, 100)],
+    // Fills between the stops so a few inks read as a continuous ramp.
+    steps: [0, num(0, 48, true)],
   },
   // How far marks stand out of the plane, and what that height does to them.
   // `from` picks where the height comes from; the rest scale its consequences.

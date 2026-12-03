@@ -1,0 +1,57 @@
+{
+  "version": 1,
+  "seed": 8123,
+  "canvas": {
+    "width": 1280,
+    "height": 384,
+    "background": "#0b0c0a",
+    "transparent": false,
+    "fit": "cover",
+    "anchorX": 0.5,
+    "anchorY": 0.5,
+    "maxDpr": 2
+  },
+  "motion": {
+    "autoplay": true,
+    "fps": 24,
+    "timeScale": 1
+  },
+  "interaction": {
+    "radius": 0.18,
+    "extraMarks": false
+  },
+  "label": {
+    "show": true,
+    "title": "Aurora ground",
+    "caption": "极光底",
+    "color": "#eef1e6",
+    "showMotionToggle": true
+  },
+  "layers": [
+    {
+      "name": "Wash",
+      "shape": "dot",
+      "mode": "smooth",
+      "fill": "#141414",
+      "size": 17,
+      "gap": -7,
+      "density": 100,
+      "cut": 0,
+      "range": 30,
+      "scale": 300,
+      "speed": 0.18,
+      "ink": {
+        "colors": [
+          "#141414",
+          "#1a4a28",
+          "#4a8a3c",
+          "#efc255",
+          "#ec6a4d",
+          "#3f4bc4"
+        ],
+        "by": "field",
+        "steps": 40
+      }
+    }
+  ]
+}
