@@ -341,6 +341,67 @@ export function rampFrom(stops, steps) {
   return out;
 }
 
+// How far a wash pulls colour away from its own mark. Off costs nothing at all:
+// every consequence is skipped, so existing scenes pay neither time nor difference.
+export function washActive(wash) {
+  return !!(wash && (wash.melt || wash.split || wash.band));
+}
+
+// Melt is measured in backing scale, not blur radius: the picture is drawn once and
+// then loses resolution, so a quarter step is a real quarter of the pixels.
+export function meltScale(melt) {
+  return Math.pow(2, -(melt / 25));
+}
+
+// Fewer tonal steps than the ramp holds turns a continuous wash into flat plates
+// with dithered edges, the way a screen separates a photograph into inks.
+export function quantise(t, band) {
+  if (!band) return t;
+  return Math.round(t * band) / band;
+}
+
+let meltTile;
+function meltBuffer(w, h) {
+  if (!meltTile) meltTile = document.createElement('canvas');
+  if (meltTile.width !== w || meltTile.height !== h) { meltTile.width = w; meltTile.height = h; }
+  const g = meltTile.getContext('2d');
+  g.clearRect(0, 0, w, h);
+  return meltTile;
+}
+
+const washScratch = [];
+function scratchAt(i, w, h) {
+  let c = washScratch[i];
+  if (!c) c = washScratch[i] = document.createElement('canvas');
+  if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+  return c;
+}
+
+// Three tinted copies, each shifted a pixel or two: the channels stop lining up,
+// which reads as a misregistered press or a cheap lens rather than a blur.
+// Kept at 1:1 blits on purpose: compositing at half size needs three upscales, and
+// measured slower than the plain three full-size passes.
+function chromatic(ctx, px) {
+  const w = ctx.canvas.width, h = ctx.canvas.height;
+  const copy = scratchAt(0, w, h), tint = scratchAt(1, w, h);
+  const cg = copy.getContext('2d'), tg = tint.getContext('2d');
+  cg.clearRect(0, 0, w, h);
+  cg.drawImage(ctx.canvas, 0, 0);
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  ctx.globalCompositeOperation = 'lighter';
+  for (const [color, dx] of [['#ff0000', -px], ['#00ff00', 0], ['#0000ff', px]]) {
+    tg.globalCompositeOperation = 'source-over';
+    tg.clearRect(0, 0, w, h);
+    tg.drawImage(copy, 0, 0);
+    tg.globalCompositeOperation = 'multiply';
+    tg.fillStyle = color;
+    tg.fillRect(0, 0, w, h);
+    ctx.drawImage(tint, dx, 0);
+  }
+  ctx.globalCompositeOperation = 'source-over';
+}
+
 function inBounds([x0, y0, x1, y1], u, v) { return u >= x0 && u <= x1 && v >= y0 && v <= y1; }
 
 export function renderLayer(ctx, scene, l, view, phase, pointer, image, focus) {
@@ -360,6 +421,7 @@ export function renderLayer(ctx, scene, l, view, phase, pointer, image, focus) {
   const chars = glyph ? Array.from(l.shape === 'binary' ? '01' : l.chars) : [];
   const density = l.density/100;
   const inks = rampFrom(ink.colors.length ? ink.colors : [l.fill], ink.steps);
+  const wash = ink.wash;
   const dither = ink.dither/100;
   const snap = SNAP[l.shape] && (mk.flow || mk.scatter) ? SNAP[l.shape] * RAD : 0;
   const weight = l.width || (l.hollow ? 1 : 0);
@@ -455,6 +517,8 @@ export function renderLayer(ctx, scene, l, view, phase, pointer, image, focus) {
     let t = inks.length > 1 ? tone(f,gate,x,y,i,j) + d : 0;
     // Shade turns height into ink: at 100 the colour comes only from how high the cell is.
     if (dep.shade) t = lerp(t, 1 - z, dep.shade/100);
+    // Fewer tonal steps than the ramp holds turns a wash into flat plates.
+    if (wash.band) t = quantise(t, wash.band);
     const n = Math.max(0, Math.min(inks.length - 1, Math.floor(t * inks.length)));
     const a = heading(x,y,i,j,axis);
     // A side wall behind the mark; rows drawn back to front so it hides what is behind.
@@ -574,6 +638,36 @@ export function renderLayer(ctx, scene, l, view, phase, pointer, image, focus) {
     if (l.hollow) ctx.globalCompositeOperation = 'destination-out';
     pass('fill');
   } else if (!l.hollow && !rowOrder) pass('fill');
+
+  // The wash: hold the picture at a smaller scale and let the viewer's eye put it
+  // back together. Cheaper than painting every pixel, and it dissolves the marks
+  // into one surface instead of leaving them as beads. Because the scale is a whole
+  // step rather than a blur radius, the edges stay honest: low melt is a light haze,
+  // high melt is a stain.
+  if (washActive(wash) && wash.melt) {
+    const scale = meltScale(wash.melt);
+    const mw = Math.max(1, Math.round(ctx.canvas.width * scale));
+    const mh = Math.max(1, Math.round(ctx.canvas.height * scale));
+    // Where the melt is partial, the small copy is laid over the sharp one so the
+    // marks only lose their edges where the two disagree.
+    if (scale > 0.98) {
+      // nothing to gain from resampling at full size
+    } else {
+      const buf = meltBuffer(mw, mh);
+      const bg = buf.getContext('2d');
+      bg.clearRect(0, 0, mw, mh);
+      bg.drawImage(ctx.canvas, 0, 0, mw, mh);
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.globalAlpha = 1;
+      ctx.drawImage(buf, 0, 0, ctx.canvas.width, ctx.canvas.height);
+    }
+  }
+
+  // Channels that no longer line up read as a press out of register.
+  if (wash.split) chromatic(ctx, wash.split);
   // Grain bites into the ink only, as if the paper showed through; empty cells stay clean.
   if (ink.grain) {
     ctx.shadowBlur = 0;

@@ -1,0 +1,68 @@
+{
+  "version": 1,
+  "seed": 4407,
+  "canvas": {
+    "width": 1280,
+    "height": 384,
+    "background": "#0a0b09",
+    "transparent": false,
+    "fit": "cover",
+    "anchorX": 0.5,
+    "anchorY": 0.5,
+    "maxDpr": 2
+  },
+  "motion": {
+    "autoplay": true,
+    "fps": 24,
+    "timeScale": 1
+  },
+  "interaction": {
+    "radius": 0.18,
+    "extraMarks": false
+  },
+  "label": {
+    "show": true,
+    "title": "Dye drift",
+    "caption": "染料",
+    "color": "#eef1e6",
+    "showMotionToggle": true
+  },
+  "focus": {
+    "drift": 30,
+    "cycle": 19,
+    "reach": 54,
+    "mouse": 100
+  },
+  "layers": [
+    {
+      "name": "Dye",
+      "shape": "dot",
+      "mode": "smooth",
+      "fill": "#0e1512",
+      "size": 18,
+      "gap": -8,
+      "density": 100,
+      "cut": 0,
+      "range": 34,
+      "scale": 320,
+      "speed": 0.16,
+      "ink": {
+        "colors": [
+          "#0e1512",
+          "#173c38",
+          "#2f6b62",
+          "#7fae8e",
+          "#e0d79a",
+          "#c96a52"
+        ],
+        "by": "field",
+        "steps": 36,
+        "wash": {
+          "melt": 58,
+          "split": 2,
+          "band": 0
+        }
+      }
+    }
+  ]
+}

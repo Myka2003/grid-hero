@@ -1,0 +1,65 @@
+{
+  "version": 1,
+  "seed": 2719,
+  "canvas": {
+    "width": 1280,
+    "height": 384,
+    "background": "#14120f",
+    "transparent": false,
+    "fit": "cover",
+    "anchorX": 0.5,
+    "anchorY": 0.5,
+    "maxDpr": 2
+  },
+  "motion": {
+    "autoplay": true,
+    "fps": 24,
+    "timeScale": 1
+  },
+  "interaction": {
+    "radius": 0.18,
+    "extraMarks": false
+  },
+  "label": {
+    "show": true,
+    "title": "Strata",
+    "caption": "层理",
+    "color": "#e8e2d2",
+    "showMotionToggle": true
+  },
+  "layers": [
+    {
+      "name": "Beds",
+      "shape": "dot",
+      "mode": "fractal",
+      "fill": "#a8987a",
+      "size": 11,
+      "gap": 3,
+      "density": 100,
+      "cut": 24,
+      "scale": 240,
+      "speed": 0.08,
+      "ink": {
+        "colors": [
+          "#3b342a",
+          "#6d6250",
+          "#a8987a",
+          "#d8ccb2",
+          "#efe9db"
+        ],
+        "by": "field"
+      },
+      "depth": {
+        "from": "gradient",
+        "radius": 0.18,
+        "falloff": "dome",
+        "lift": 0,
+        "spread": 0,
+        "swell": 210,
+        "shade": 80,
+        "extrude": 0,
+        "order": "flat"
+      }
+    }
+  ]
+}

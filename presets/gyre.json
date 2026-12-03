@@ -1,0 +1,73 @@
+{
+  "version": 1,
+  "seed": 8807,
+  "canvas": {
+    "width": 1280,
+    "height": 384,
+    "background": "#0e1114",
+    "transparent": false,
+    "fit": "cover",
+    "anchorX": 0.5,
+    "anchorY": 0.5,
+    "maxDpr": 2
+  },
+  "motion": {
+    "autoplay": true,
+    "fps": 24,
+    "timeScale": 1
+  },
+  "interaction": {
+    "radius": 0.18,
+    "extraMarks": false
+  },
+  "label": {
+    "show": true,
+    "title": "Gyre",
+    "caption": "旋轮",
+    "color": "#dfe8ea",
+    "showMotionToggle": true
+  },
+  "focus": {
+    "drift": 100,
+    "cycle": 12,
+    "reach": 58,
+    "mouse": 100
+  },
+  "layers": [
+    {
+      "name": "Rings",
+      "shape": "dot",
+      "mode": "radial",
+      "fill": "#8fb0b8",
+      "size": 9,
+      "gap": 5,
+      "density": 100,
+      "cut": 0,
+      "scale": 240,
+      "lattice": {
+        "polar": true
+      },
+      "ink": {
+        "colors": [
+          "#1b2a30",
+          "#3c5c66",
+          "#6e949e",
+          "#a8c4cb",
+          "#e2edef"
+        ],
+        "by": "field"
+      },
+      "depth": {
+        "from": "focus",
+        "radius": 0.34,
+        "falloff": "dome",
+        "lift": 0,
+        "spread": 22,
+        "swell": 70,
+        "shade": 85,
+        "extrude": 0,
+        "order": "flat"
+      }
+    }
+  ]
+}

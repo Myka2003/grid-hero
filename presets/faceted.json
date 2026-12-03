@@ -1,0 +1,70 @@
+{
+  "version": 1,
+  "seed": 6611,
+  "canvas": {
+    "width": 1280,
+    "height": 384,
+    "background": "#14170f",
+    "transparent": false,
+    "fit": "cover",
+    "anchorX": 0.5,
+    "anchorY": 0.5,
+    "maxDpr": 2
+  },
+  "motion": {
+    "autoplay": true,
+    "fps": 24,
+    "timeScale": 1
+  },
+  "interaction": {
+    "radius": 0.18,
+    "extraMarks": false
+  },
+  "label": {
+    "show": true,
+    "title": "Faceted",
+    "caption": "棱面",
+    "color": "#e6e9d4",
+    "showMotionToggle": true
+  },
+  "focus": {
+    "drift": 100,
+    "cycle": 16,
+    "reach": 50,
+    "mouse": 100
+  },
+  "layers": [
+    {
+      "name": "Facets",
+      "shape": "rhombus",
+      "mode": "fractal",
+      "fill": "#7f8f6a",
+      "size": 22,
+      "gap": 0,
+      "density": 100,
+      "cut": 0,
+      "scale": 180,
+      "ink": {
+        "colors": [
+          "#1b2116",
+          "#3e4b34",
+          "#6c7b56",
+          "#aab686",
+          "#e2e6cb"
+        ],
+        "by": "field"
+      },
+      "depth": {
+        "from": "field",
+        "radius": 0.3,
+        "falloff": "dome",
+        "lift": 0,
+        "spread": 0,
+        "swell": 95,
+        "shade": 100,
+        "extrude": 0,
+        "order": "flat"
+      }
+    }
+  ]
+}

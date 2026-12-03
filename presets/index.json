@@ -180,5 +180,47 @@
     "name": "Aurora ground",
     "layers": 1,
     "size": "1280x384"
+  },
+  {
+    "slug": "dye-drift",
+    "title": "染料",
+    "name": "Dye drift",
+    "layers": 1,
+    "size": "1280x384"
+  },
+  {
+    "slug": "faceted",
+    "title": "棱面",
+    "name": "Faceted",
+    "layers": 1,
+    "size": "1280x384"
+  },
+  {
+    "slug": "riso-bands",
+    "title": "分色",
+    "name": "Riso bands",
+    "layers": 1,
+    "size": "1280x384"
+  },
+  {
+    "slug": "rope",
+    "title": "横索",
+    "name": "Rope",
+    "layers": 1,
+    "size": "1280x384"
+  },
+  {
+    "slug": "gyre",
+    "title": "旋轮",
+    "name": "Gyre",
+    "layers": 1,
+    "size": "1280x384"
+  },
+  {
+    "slug": "strata",
+    "title": "层理",
+    "name": "Strata",
+    "layers": 1,
+    "size": "1280x384"
   }
 ]

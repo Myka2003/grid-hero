@@ -1,0 +1,63 @@
+{
+  "version": 1,
+  "seed": 3391,
+  "canvas": {
+    "width": 1280,
+    "height": 384,
+    "background": "#191713",
+    "transparent": false,
+    "fit": "cover",
+    "anchorX": 0.5,
+    "anchorY": 0.5,
+    "maxDpr": 2
+  },
+  "motion": {
+    "autoplay": true,
+    "fps": 24,
+    "timeScale": 1
+  },
+  "interaction": {
+    "radius": 0.18,
+    "extraMarks": false
+  },
+  "label": {
+    "show": true,
+    "title": "Rope",
+    "caption": "横索",
+    "color": "#e4dcc4",
+    "showMotionToggle": true
+  },
+  "focus": {
+    "drift": 44,
+    "cycle": 17,
+    "reach": 66,
+    "mouse": 100
+  },
+  "layers": [
+    {
+      "name": "Strands",
+      "shape": "rectangle",
+      "mode": "smooth",
+      "fill": "#d9cfae",
+      "size": 6,
+      "aspect": 3,
+      "gap": [
+        -6,
+        13
+      ],
+      "density": 100,
+      "cut": 0,
+      "scale": 190,
+      "ink": {
+        "colors": [
+          "#3a3226",
+          "#7a6c4f",
+          "#b3a17a",
+          "#e4dcc4"
+        ],
+        "by": "field",
+        "steps": 12
+      }
+    }
+  ]
+}

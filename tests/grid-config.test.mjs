@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {normalizeScene} from '../src/config.mjs';
-import {animated, backingSize, cells, depthAt, field, focusPoint, grid, makeSchedule, rampFrom, threshold} from '../src/renderer.mjs';
+import {animated, backingSize, cells, depthAt, field, focusPoint, grid, makeSchedule, meltScale, quantise, rampFrom, threshold, washActive} from '../src/renderer.mjs';
 
 const raw = JSON.parse(await readFile(new URL('../scene.json', import.meta.url)));
 const minimal = (layer = {}) => ({version: 1, layers: [{...layer}]});
@@ -83,7 +83,8 @@ test('the four optional dimensions default to the original look', () => {
   assert.deepEqual(l.field, {angle: 0, stretch: 1, center: [.5, .5], warp: 0, pulse: 0, shimmer: 0, with: null});
   assert.deepEqual(l.lattice, {offset: 0, jitter: 0, merge: 0, polar: false});
   assert.deepEqual(l.mark, {turn: 0, scatter: 0, flow: false});
-  assert.deepEqual(l.ink, {colors: [], by: 'field', dither: 0, offset: [0, 0], glow: 0, grain: 0, steps: 0});
+  assert.deepEqual(l.ink, {colors: [], by: 'field', dither: 0, offset: [0, 0], glow: 0, grain: 0, steps: 0,
+    wash: {melt: 0, split: 0, band: 0}});
   assert.equal(l.blend, 'normal');
 });
 
@@ -275,5 +276,55 @@ test('few ink stops can become a continuous ramp', () => {
   assert.equal(scene({layers: [{ink: {steps: 48}}]}).layers[0].ink.steps, 48);
   for (const bad of [-1, 49, 2.5, 'many']) {
     assert.throws(() => scene({layers: [{ink: {steps: bad}}]}), /ink\.steps/);
+  }
+});
+
+// ---- wash: colour that belongs to the neighbourhood, not to the mark -------
+
+test('wash is off unless asked for, and every existing scene stays untouched', () => {
+  const plain = scene({layers: [{ink: {steps: 24}}]}).layers[0].ink;
+  assert.deepEqual(plain.wash, {melt: 0, split: 0, band: 0});
+  // melt 0 means the pass is skipped entirely, so nothing is paid for it.
+  assert.equal(washActive(plain.wash), false);
+
+  assert.equal(washActive({melt: 1}), true, 'any melt turns it on');
+  assert.equal(washActive({melt: 0, split: 2}), true, 'split works without melt');
+  assert.equal(washActive({melt: 0, band: 8}), true, 'band works without melt');
+});
+
+test('wash validates each consequence on its own scale', () => {
+  const ok = scene({layers: [{ink: {wash: {melt: 60, split: 3, band: 12}}}]}).layers[0].ink.wash;
+  assert.equal(ok.melt, 60);
+  for (const [bad, where] of [
+    [{melt: 101}, /wash\.melt/], [{melt: -1}, /wash\.melt/], [{split: 5}, /wash\.split/],
+    [{band: 49}, /wash\.band/], [{mlet: 10}, /wash\.mlet/],
+  ]) {
+    assert.throws(() => scene({layers: [{ink: {wash: bad}}]}), where);
+  }
+});
+
+test('melt maps to a backing scale that is cheaper, never more expensive', () => {
+  // 0 keeps the layer at full resolution; higher melt draws the same picture smaller.
+  assert.equal(meltScale(0), 1);
+  assert.ok(meltScale(100) < meltScale(50));
+  for (const m of [0, 25, 50, 75, 100]) {
+    const s = meltScale(m);
+    assert.ok(s > 0 && s <= 1, `scale for melt ${m} must be within (0, 1]`);
+  }
+});
+
+test('band quantises a continuous ramp into visible steps', () => {
+  const t = 0.37;
+  assert.equal(quantise(t, 0), t, 'band 0 leaves the value alone');
+  assert.ok(quantise(t, 4) !== t, 'band 4 snaps to a step');
+  assert.equal(quantise(0, 8), 0);
+  assert.equal(quantise(1, 8), 1);
+  // Every banded value must land inside the range it quantised from.
+  for (const b of [2, 4, 8, 16]) {
+    for (const v of [0.1, 0.33, 0.5, 0.71, 0.99]) {
+      const q = quantise(v, b);
+      assert.ok(q >= 0 && q <= 1, `quantise(${v}, ${b}) out of range`);
+      assert.ok(Math.abs(q - v) <= 1 / b + 1e-9, `step too coarse at ${v}, ${b}`);
+    }
   }
 });

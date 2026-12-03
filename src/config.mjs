@@ -1,4 +1,4 @@
-import {BLENDS, MEET, cells} from './renderer.mjs?v=7';
+import {BLENDS, MEET, cells} from './renderer.mjs?v=8';
 
 export const SHAPES = ['dot', 'triangle', 'rectangle', 'rounded-star', 'binary', 'ascii',
   'ring', 'line', 'cross', 'arc', 'diagonal', 'rhombus'];
@@ -66,6 +66,8 @@ const parts = {
     offset: [[0, 0], pair(-24, 24)], glow: [0, num(0, 40)], grain: [0, num(0, 100)],
     // Fills between the stops so a few inks read as a continuous ramp.
     steps: [0, num(0, 48, true)],
+    // Colour that belongs to the neighbourhood rather than to the mark.
+    wash: [{}, object],
   },
   // How far marks stand out of the plane, and what that height does to them.
   // `from` picks where the height comes from; the rest scale its consequences.
@@ -81,6 +83,11 @@ const parts = {
 const meeting = {
   mode: ['smooth', oneOf(MODES.filter(m => m !== 'image'))], scale: [null, v => v === null || num(8, 1000)(v)],
   op: ['union', oneOf(Object.keys(MEET))],
+};
+
+// A wash is off at zero, and each consequence is independent of the others.
+const washParts = {
+  melt: [0, num(0, 100)], split: [0, num(0, 4)], band: [0, num(0, 48, true)],
 };
 
 export function normalizeScene(input) {
@@ -127,6 +134,7 @@ export function normalizeScene(input) {
     }
     l.ink.colors = [...l.ink.colors];
     l.ink.offset = [...l.ink.offset];
+    l.ink.wash = read(l.ink.wash, washParts, `${path}.ink.wash`);
     if (l.mode === 'image' && !l.image) fail(`${path}.image`, 'image mode requires a local raster filename');
     // A height that occludes cannot share a blend that needs the finished layers below.
     if (l.depth.order === 'row' && (l.blend === 'mask' || l.blend === 'knockout')) {

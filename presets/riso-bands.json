@@ -1,0 +1,68 @@
+{
+  "version": 1,
+  "seed": 5231,
+  "canvas": {
+    "width": 1280,
+    "height": 384,
+    "background": "#101110",
+    "transparent": false,
+    "fit": "cover",
+    "anchorX": 0.5,
+    "anchorY": 0.5,
+    "maxDpr": 2
+  },
+  "motion": {
+    "autoplay": true,
+    "fps": 24,
+    "timeScale": 1
+  },
+  "interaction": {
+    "radius": 0.18,
+    "extraMarks": false
+  },
+  "label": {
+    "show": true,
+    "title": "Riso bands",
+    "caption": "分色",
+    "color": "#e8e6d8",
+    "showMotionToggle": true
+  },
+  "focus": {
+    "drift": 26,
+    "cycle": 21,
+    "reach": 48,
+    "mouse": 100
+  },
+  "layers": [
+    {
+      "name": "Plates",
+      "shape": "dot",
+      "mode": "smooth",
+      "fill": "#141414",
+      "size": 17,
+      "gap": -5,
+      "density": 100,
+      "cut": 0,
+      "range": 30,
+      "scale": 280,
+      "speed": 0.12,
+      "ink": {
+        "colors": [
+          "#141414",
+          "#8f2f24",
+          "#c8452f",
+          "#e8b33c",
+          "#3f6fa8",
+          "#e2e4d6"
+        ],
+        "by": "field",
+        "steps": 36,
+        "wash": {
+          "melt": 46,
+          "split": 2,
+          "band": 10
+        }
+      }
+    }
+  ]
+}
