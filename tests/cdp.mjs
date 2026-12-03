@@ -59,13 +59,13 @@ export async function launch() {
     }
   });
 
-  function send(method, params = {}) {
+  function send(method, params = {}, timeout = 5000) {
     return new Promise((resolve, reject) => {
       const key = ++id;
       const timer = setTimeout(() => {
         pending.delete(key);
         reject(new Error(`CDP timeout: ${method}`));
-      }, 5000);
+      }, timeout);
       pending.set(key, {resolve, reject, timer});
       socket.send(JSON.stringify({id: key, method, params}));
     });
@@ -86,7 +86,7 @@ export async function launch() {
       await send('Page.enable');
       await send('Runtime.enable');
     },
-    navigate: url => send('Page.navigate', {url: String(url)}),
+    navigate: url => send('Page.navigate', {url: String(url)}, 30000),
     viewport: (width, height, mobile = false) =>
       send('Emulation.setDeviceMetricsOverride', {width, height, deviceScaleFactor: 1, mobile}),
     reducedMotion: on => send('Emulation.setEmulatedMedia',

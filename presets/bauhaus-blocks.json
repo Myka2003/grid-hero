@@ -1,0 +1,67 @@
+{
+  "version": 1,
+  "seed": 509,
+  "canvas": {
+    "width": 1024,
+    "height": 768,
+    "background": "#ece7dc",
+    "transparent": false,
+    "fit": "cover",
+    "anchorX": 0.5,
+    "anchorY": 0.5,
+    "maxDpr": 2
+  },
+  "motion": {
+    "autoplay": true,
+    "fps": 24,
+    "timeScale": 1
+  },
+  "interaction": {
+    "radius": 0.18,
+    "extraMarks": false
+  },
+  "label": {
+    "show": true,
+    "title": "Bauhaus blocks",
+    "caption": "并格",
+    "color": "#1d1d1b",
+    "showMotionToggle": true
+  },
+  "layers": [
+    {
+      "name": "Merged blocks",
+      "shape": "rectangle",
+      "mode": "blobs",
+      "size": 14,
+      "gap": 3,
+      "cut": 36,
+      "scale": 220,
+      "speed": 0.14,
+      "lattice": {
+        "merge": 68
+      },
+      "ink": {
+        "colors": [
+          "#1d1d1b",
+          "#d9381e",
+          "#1f4e99",
+          "#e8b118"
+        ],
+        "by": "cell",
+        "grain": 14
+      }
+    },
+    {
+      "name": "Cross register",
+      "shape": "cross",
+      "mode": "blobs",
+      "fill": "#1d1d1b",
+      "size": 9,
+      "gap": 8,
+      "cut": 58,
+      "scale": 220,
+      "speed": 0.14,
+      "salt": 0
+    }
+  ]
+}

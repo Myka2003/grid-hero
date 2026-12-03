@@ -1,5 +1,5 @@
-import {normalizeScene, presetFromSearch} from './config.mjs?v=2';
-import {animated, backingSize, makeSchedule, renderLayer, viewport} from './renderer.mjs?v=2';
+import {normalizeScene, presetFromSearch} from './config.mjs?v=4';
+import {BLENDS, animated, backingSize, makeSchedule, renderLayer, viewport} from './renderer.mjs?v=4';
 
 const canvas = document.getElementById('grid');
 const button = document.getElementById('motion');
@@ -65,10 +65,13 @@ function mount(scene) {
         renderLayer(item.context, scene, l, view, l.phase + (item.moving ? elapsed*l.speed : 0), pointer, item.image);
         item.dirty = false;
       }
+      // Blends act on the layers below, never on the CSS background, so a mask has something to hold.
       context.globalAlpha = l.opacity;
+      context.globalCompositeOperation = BLENDS[l.blend];
       context.drawImage(buf,0,0);
     }
     context.globalAlpha = 1;
+    context.globalCompositeOperation = 'source-over';
   }
   function tick(now) {
     frame = 0;

@@ -1,11 +1,31 @@
 // Pattern coordinates are independent of both the iframe and backing pixels.
 export function grid(canvas, layer) {
   const h = layer.size;
-  const w = h * (layer.shape === 'rectangle' || layer.shape === 'ascii' ? layer.aspect : 1);
+  const w = h * (['rectangle', 'ascii', 'line'].includes(layer.shape) ? layer.aspect : 1);
   const dx = Math.max(3, w + layer.gap), dy = Math.max(3, h + layer.gap);
   return {w, h, dx, dy,
     i0: Math.floor((-w - layer.x) / dx), i1: Math.floor((canvas.width + w - layer.x) / dx),
     j0: Math.floor((-h - layer.y) / dy), j1: Math.floor((canvas.height + h - layer.y) / dy)};
+}
+
+// A polar lattice winds its rows into rings around the artboard centre (moved by x/y).
+function rings(canvas, layer) {
+  const {dx, dy} = grid(canvas, layer);
+  const cx = canvas.width/2 + layer.x, cy = canvas.height/2 + layer.y;
+  const reach = Math.hypot(Math.max(cx, canvas.width - cx), Math.max(cy, canvas.height - cy)) + dy;
+  return {cx, cy, dx, dy, count: Math.ceil(reach / dy)};
+}
+
+// Cells a layer may visit; the budget in config.mjs is counted with this.
+export function cells(canvas, layer) {
+  if (layer.lattice?.polar) {
+    const {dx, dy, count} = rings(canvas, layer);
+    let n = 0;
+    for (let k = 0; k < count; k++) n += Math.max(1, Math.round(2*Math.PI*(k+.5)*dy/dx));
+    return n;
+  }
+  const {i0, i1, j0, j1} = grid(canvas, layer);
+  return (i1 - i0 + 1) * (j1 - j0 + 1);
 }
 
 function hash(x, y, seed) {
@@ -14,6 +34,8 @@ function hash(x, y, seed) {
   return ((m ^ (m >>> 16)) >>> 0) / 2**32;
 }
 
+const TAU = 2 * Math.PI;
+const RAD = Math.PI / 180;
 const clamp = n => Math.max(0, Math.min(1, n));
 const lerp = (a, b, t) => a + (b - a) * t;
 const soften = t => t * t * (3 - 2 * t);
@@ -22,17 +44,44 @@ function noise(x, y, s) {
   return lerp(lerp(hash(i,j,s), hash(i+1,j,s),u),lerp(hash(i,j+1,s),hash(i+1,j+1,s),u),v);
 }
 
-export function field(l, canvas, seed, x, y, i, j, phase, image) {
-  if (l.mode === 'random') return hash(i, j, seed + 19);
-  if (l.mode === 'image') {
+// Ordered dither: a value that falls between two inks becomes a texture of both.
+const BAYER = [0,8,2,10, 12,4,14,6, 3,11,1,9, 15,7,13,5].map(v => (v + .5) / 16 - .5);
+const bayer = (i, j) => BAYER[(j & 3) * 4 + (i & 3)];
+
+// Marks that tile into continuous paths snap to these steps, so turned cells meet.
+const SNAP = {arc: 90, diagonal: 90, line: 45, rectangle: 90};
+
+// One intensity source. Geometric modes are exact; `warp` is how they become organic.
+function sample(f, canvas, seed, x, y, i, j, phase, image) {
+  if (f.mode === 'random') return hash(i, j, seed + 19);
+  if (f.mode === 'image') {
     if (!image) return 0;
     const a = Math.min(image.width - 1, Math.floor(clamp(x / canvas.width) * image.width));
     const b = Math.min(image.height - 1, Math.floor(clamp(y / canvas.height) * image.height));
     return image.luma[b * image.width + a] / 255;
   }
-  const u = x / l.scale + phase, v = y / l.scale + phase * .41;
+  if (f.warp) {
+    const k = f.warp / 100 * f.scale, u = x / f.scale + phase * .3, v = y / f.scale;
+    x += (noise(u, v, seed + 71) - .5) * k;
+    y += (noise(u + 31.7, v + 11.3, seed + 83) - .5) * k;
+  }
+  // Direction and stretch pivot on the centre; the grid itself never rotates.
+  const cx = f.center[0] * canvas.width, cy = f.center[1] * canvas.height;
+  if (f.angle || f.stretch !== 1) {
+    const c = Math.cos(f.angle * RAD), s = Math.sin(f.angle * RAD), px = x - cx, py = y - cy;
+    [x, y] = [cx + (px*c + py*s) / f.stretch, cy - px*s + py*c];
+  }
+  const r = Math.hypot(x - cx, y - cy) / f.scale;
+  switch (f.mode) {
+    case 'radial': return clamp(1 - r);
+    case 'linear': return clamp(.5 + (cy - y) / f.scale);
+    case 'bands': return .5 + .5 * Math.cos(TAU * ((y - cy) / f.scale - phase));
+    case 'ripple': return .5 + .5 * Math.cos(TAU * (r - phase));
+    case 'spiral': return .5 + .5 * Math.cos(TAU * (r - phase) + Math.atan2(y - cy, x - cx) * 3);
+  }
+  const u = x / f.scale + phase, v = y / f.scale + phase * .41;
   const n = noise(u, v, seed);
-  switch (l.mode) {
+  switch (f.mode) {
     case 'fractal': return .62*n + .26*noise(2*u,2*v,seed+8) + .12*noise(4*u,4*v,seed+12);
     case 'snakes': return clamp(1 - 6*Math.abs(n + .16*noise(2*u,2*v,seed+9) - .56));
     case 'blobs': return clamp(2.3*(n + .25*noise(2*u,2*v,seed+3) - .41));
@@ -40,6 +89,25 @@ export function field(l, canvas, seed, x, y, i, j, phase, image) {
     case 'gradient': return clamp(1.18 - 1.55*y/canvas.height + 1.15*(n-.5));
     default: return n;
   }
+}
+
+export const MEET = {
+  union: Math.max, intersect: Math.min, multiply: (a, b) => a * b,
+  subtract: (a, b) => clamp(a - b), difference: (a, b) => Math.abs(a - b),
+};
+
+// A layer's field, optionally met by a second one that shares its direction and warp,
+// so a disc can be cut by bands or a ripple can only live inside a blob.
+const sources = new WeakMap();
+export function field(l, canvas, seed, x, y, i, j, phase, image) {
+  let src = sources.get(l);
+  if (!src) {
+    const f = l.field;
+    src = [{...f, mode: l.mode, scale: l.scale}, f.with && {...f, ...f.with}];
+    sources.set(l, src);
+  }
+  const own = sample(src[0], canvas, seed, x, y, i, j, phase, image);
+  return src[1] ? MEET[src[1].op](own, sample(src[1], canvas, seed + 4093, x, y, i, j, phase, image)) : own;
 }
 
 function contains(zone, u, v, seed) {
@@ -57,29 +125,60 @@ function contains(zone, u, v, seed) {
   }
 }
 
-function mark(p, l, x, y, w, h) {
-  const a = w / 2, b = h / 2;
-  if (l.shape === 'dot') {
-    p.moveTo(x + a, y);
-    p.arc(x, y, a, 0, 2*Math.PI);
-  } else if (l.shape === 'triangle') {
-    p.moveTo(x,y-b); p.lineTo(x+a,y+b); p.lineTo(x-a,y+b); p.closePath();
-  } else if (l.shape === 'rectangle') {
-    if (l.rounding) p.roundRect(x-a,y-b,w,h,Math.min(w,h)*l.rounding/200);
-    else p.rect(x-a,y-b,w,h);
-  } else {
-    // Repeat the same rounded arm four times around the centre.
-    const transform = (u,v,k) => {
-      const coords = [[u,v],[-v,u],[-u,-v],[v,-u]][k];
-      return [x + a*coords[0], y + b*coords[1]];
-    };
-    p.moveTo(...transform(-.12,-.90,0));
-    for (let k=0; k<4; k++) {
-      p.quadraticCurveTo(...transform(0,-1.09,k), ...transform(.12,-.90,k));
-      p.quadraticCurveTo(...transform(.19,-.20,k), ...transform(.90,-.12,k));
-    }
-    p.closePath();
+function mark(p, l, x, y, w, h, turn) {
+  if (turn && l.shape !== 'dot' && l.shape !== 'ring') {
+    const local = new Path2D();
+    mark(local, l, 0, 0, w, h, 0);
+    p.addPath(local, new DOMMatrix().translateSelf(x, y).rotateSelf(turn / RAD));
+    return;
   }
+  const a = w / 2, b = h / 2;
+  switch (l.shape) {
+    case 'dot':
+      p.moveTo(x + a, y); p.arc(x, y, a, 0, TAU); return;
+    case 'ring':
+      // Opposite windings make the hole a hole, under nonzero fill as well.
+      p.moveTo(x + a, y); p.arc(x, y, a, 0, TAU);
+      p.moveTo(x + a*.55, y); p.arc(x, y, a*.55, 0, TAU, true); return;
+    case 'line': {
+      const t = Math.max(.5, b * .2);
+      p.rect(x - a, y - t, w, 2*t); return;
+    }
+    case 'cross': {
+      const t = Math.max(.5, Math.min(a, b) * .2);
+      p.rect(x - a, y - t, w, 2*t); p.rect(x - t, y - b, 2*t, b - t); p.rect(x - t, y + t, 2*t, b - t); return;
+    }
+    case 'arc': {
+      // Truchet: two quarter bands joining edge midpoints; any quarter turn still connects.
+      const t = a * .3;
+      for (const [cx, cy, o] of [[x - a, y - b, 0], [x + a, y + b, Math.PI]]) {
+        p.moveTo(cx + (a+t)*Math.cos(o), cy + (a+t)*Math.sin(o));
+        p.arc(cx, cy, a + t, o, o + Math.PI/2);
+        p.arc(cx, cy, a - t, o + Math.PI/2, o, true);
+        p.closePath();
+      }
+      return;
+    }
+    case 'diagonal':
+      p.moveTo(x - a, y - b); p.lineTo(x + a, y - b); p.lineTo(x + a, y + b); p.closePath(); return;
+    case 'triangle':
+      p.moveTo(x,y-b); p.lineTo(x+a,y+b); p.lineTo(x-a,y+b); p.closePath(); return;
+    case 'rectangle':
+      if (l.rounding) p.roundRect(x-a,y-b,w,h,Math.min(w,h)*l.rounding/200);
+      else p.rect(x-a,y-b,w,h);
+      return;
+  }
+  // Repeat the same rounded arm four times around the centre.
+  const transform = (u,v,k) => {
+    const coords = [[u,v],[-v,u],[-u,-v],[v,-u]][k];
+    return [x + a*coords[0], y + b*coords[1]];
+  };
+  p.moveTo(...transform(-.12,-.90,0));
+  for (let k=0; k<4; k++) {
+    p.quadraticCurveTo(...transform(0,-1.09,k), ...transform(.12,-.90,k));
+    p.quadraticCurveTo(...transform(.19,-.20,k), ...transform(.90,-.12,k));
+  }
+  p.closePath();
 }
 
 export function viewport(canvas, width, height) {
@@ -111,10 +210,43 @@ export function makeSchedule(fps) {
   };
 }
 
+export const BLENDS = {
+  normal: 'source-over', multiply: 'multiply', screen: 'screen', overlay: 'overlay',
+  darken: 'darken', lighten: 'lighten', difference: 'difference', add: 'lighter',
+  mask: 'source-atop', knockout: 'destination-out',
+};
+
+// Fields that ignore phase. Random and image never move; a warp sets the geometric ones drifting.
 export function animated(l) {
-  return l.visible && l.speed !== 0 && l.opacity > 0 && l.density > 0
-    && (l.cut > 0 || l.range > 0) && l.mode !== 'random' && l.mode !== 'image';
+  const f = l.field;
+  const still = m => m === 'random' || m === 'image' || ((m === 'radial' || m === 'linear') && !f.warp);
+  const drifts = (l.cut > 0 || l.range > 0) && !(still(l.mode) && (!f.with || still(f.with.mode)));
+  return l.visible && l.speed !== 0 && l.opacity > 0 && l.density > 0 && (drifts || f.pulse > 0);
 }
+
+// The threshold breathes on the layer's own phase clock, so layers with one speed inhale
+// together. `lag` (0–1) lets a cell fall behind the others: a breath turns into a shimmer.
+export function threshold(l, phase, lag = 0) {
+  const {pulse} = l.field;
+  return pulse ? clamp(l.cut/100 + .3*pulse/100*Math.sin(TAU*(phase - lag))) : l.cut/100;
+}
+
+let grainTile;
+function grain(ctx) {
+  if (!grainTile) {
+    const size = 128;
+    grainTile = document.createElement('canvas');
+    grainTile.width = grainTile.height = size;
+    const g = grainTile.getContext('2d'), img = g.createImageData(size, size);
+    for (let p = 0; p < size*size; p++) {
+      img.data[4*p+3] = Math.round(255 * hash(p % size, Math.floor(p / size), 9091) ** 3);
+    }
+    g.putImageData(img, 0, 0);
+  }
+  return ctx.createPattern(grainTile, 'repeat');
+}
+
+function inBounds([x0, y0, x1, y1], u, v) { return u >= x0 && u <= x1 && v >= y0 && v <= y1; }
 
 export function renderLayer(ctx, scene, l, view, phase, pointer, image) {
   const c = scene.canvas;
@@ -128,9 +260,13 @@ export function renderLayer(ctx, scene, l, view, phase, pointer, image) {
   ctx.clip();
   const {w,h,dx,dy,i0,i1,j0,j1} = grid(c,l);
   const s = scene.seed + l.salt;
+  const {lattice:lat, mark:mk, ink} = l;
   const glyph = l.shape === 'ascii' || l.shape === 'binary';
   const chars = glyph ? Array.from(l.shape === 'binary' ? '01' : l.chars) : [];
-  const density = l.density/100, cut = l.cut/100;
+  const density = l.density/100;
+  const inks = ink.colors.length ? ink.colors : [l.fill];
+  const dither = ink.dither/100;
+  const snap = SNAP[l.shape] && (mk.flow || mk.scatter) ? SNAP[l.shape] * RAD : 0;
   const weight = l.width || (l.hollow ? 1 : 0);
   const strength = pointer && l.mouse ? l.mouseStrength / 100 : 0;
   const radius = Math.min(c.width,c.height) * scene.interaction.radius;
@@ -142,72 +278,154 @@ export function renderLayer(ctx, scene, l, view, phase, pointer, image) {
   ctx.lineWidth = weight || 1;
   ctx.lineJoin = 'round';
   ctx.strokeStyle = l.stroke;
-  ctx.fillStyle = l.fill;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
+  // Glow is in artboard units; canvas shadows ignore the transform, so scale it here.
+  ctx.shadowBlur = ink.glow * view.zoom;
 
-  const batches = [], texts = [];
-  let path = new Path2D(), count = 0, fontSize;
-  function paintGlyph(text, x, y, h, w, method) {
+  // One batch list per ink keeps a multi-ink layer as cheap as a single-colour one.
+  const batches = inks.map(() => []), paths = inks.map(() => new Path2D()), counts = inks.map(() => 0);
+  const texts = [];
+  let fontSize;
+  function paintGlyph(text, x, y, h, w, k, turn, method) {
     if (fontSize !== h) { fontSize = h; ctx.font = `bold ${h}px monospace`; }
+    ctx.fillStyle = ctx.shadowColor = inks[k];
+    if (turn) { ctx.save(); ctx.translate(x,y); ctx.rotate(turn); x = y = 0; }
     if (method) ctx[method](text,x,y,w);
     else {
       if (weight) ctx.strokeText(text,x,y,w);
       if (!l.hollow) ctx.fillText(text,x,y,w);
     }
+    if (turn) ctx.restore();
   }
-  function add(x,y,i,j,threshold) {
+  // `axis` is the lattice's own direction at this cell: zero on a square grid, the
+  // tangent on a polar one. Tiling marks snap relative to it so their ends still meet.
+  function heading(x,y,i,j,axis) {
+    let a = mk.turn * RAD;
+    if (mk.scatter) a += (hash(i,j,s+47) - .5) * mk.scatter * RAD;
+    if (mk.flow) {
+      const e = Math.max(1, Math.min(dx, dy) / 2);
+      const gx = field(l,c,s,x+e,y,i,j,phase,image) - field(l,c,s,x-e,y,i,j,phase,image);
+      const gy = field(l,c,s,x,y+e,i,j,phase,image) - field(l,c,s,x,y-e,i,j,phase,image);
+      if (gx || gy) a += Math.atan2(gy,gx) + Math.PI/2 - axis;
+    }
+    if (snap) a = Math.round(a / snap) * snap;
+    return a + axis;
+  }
+  function tone(f, gate, x, y, i, j) {
+    switch (ink.by) {
+      case 'x': return x / c.width;
+      case 'y': return y / c.height;
+      case 'cell': return hash(i,j,s+67);
+      default: return (f - gate) / Math.max(1e-6, 1 - gate);
+    }
+  }
+  // `k` is the block span in cells; merged blocks are drawn as one larger mark.
+  function add(x,y,i,j,gate,k = 1,axis = 0) {
     const f = field(l,c,s,x,y,i,j,phase,image);
-    if (f < threshold) return;
+    const d = dither ? bayer(i,j) * dither : 0;
+    if (f + d * .5 < gate) return;
     const size = 1 - (1-f)*l.range/100;
-    if (h*size < .35) return;
+    const mw = (w + (k-1)*dx) * size, mh = (h + (k-1)*dy) * size;
+    if (mh < .35) return;
+    const t = inks.length > 1 ? tone(f,gate,x,y,i,j) + d : 0;
+    const n = Math.max(0, Math.min(inks.length - 1, Math.floor(t * inks.length)));
+    const a = heading(x,y,i,j,axis);
     if (glyph) {
-      const args = [chars[Math.floor(hash(i,j,s+34)*chars.length)],x,y,Math.max(1,Math.round(h*size)),w*size];
+      const args = [chars[Math.floor(hash(i,j,s+34)*chars.length)],x,y,Math.max(1,Math.round(mh)),mw,n,a];
       if (l.union) texts.push(args);
       else paintGlyph(...args);
       return;
     }
-    mark(path,l,x,y,w*size,h*size);
+    mark(paths[n],l,x,y,mw,mh,a);
     if (weight && !l.union) {
-      ctx.stroke(path);
-      if (!l.hollow) ctx.fill(path);
-      path = new Path2D();
-    } else if (++count % 400 === 0) {
-      batches.push(path);
-      path = new Path2D();
+      ctx.fillStyle = ctx.shadowColor = inks[n];
+      ctx.stroke(paths[n]);
+      if (!l.hollow) ctx.fill(paths[n]);
+      paths[n] = new Path2D();
+    } else if (++counts[n] % 400 === 0) {
+      batches[n].push(paths[n]);
+      paths[n] = new Path2D();
     }
+  }
+  // Every lattice funnels through here: zone, density, pointer and the breathing gate.
+  function visit(x,y,i,j,k,axis) {
+    const b = boost(x,y), u = x/c.width, v = y/c.height;
+    const inside = inBounds(l.bounds,u,v) && contains(l.zone,u,v,s);
+    if (!inside && !b) return;
+    if (hash(i,j,s+1) >= (density+(1-density)*b) * (inside ? 1 : b)) return;
+    const gate = threshold(l, phase, l.field.shimmer ? hash(i,j,s+131) * l.field.shimmer/100 : 0);
+    add(x,y,i,j,l.mode === 'image' ? gate : gate*(1-.65*b),k,axis);
+  }
+  function place(i,j) {
+    let x = i*dx + l.x + (lat.offset && (j & 1) ? dx * lat.offset : 0), y = j*dy + l.y;
+    if (lat.jitter) {
+      x += (hash(i,j,s+211) - .5) * dx * lat.jitter/100;
+      y += (hash(i,j,s+307) - .5) * dy * lat.jitter/100;
+    }
+    return [x, y];
+  }
+  // Quadtree merging: a 4×4 block may stay whole, split into 2×2 blocks, or into cells.
+  function block(i,j,k) {
+    if (k > 1 && hash(i,j,s+k*17) >= lat.merge/100) {
+      const q = k/2;
+      for (const [a,b] of [[0,0],[q,0],[0,q],[q,q]]) block(i+a,j+b,q);
+      return;
+    }
+    const [x, y] = place(i + (k-1)/2, j + (k-1)/2);
+    visit(x,y,i,j,k,0);
   }
   // Cull marks that cannot enter the visible portion of a cropped artboard.
   const xa = Math.max(0,-view.x / view.zoom), ya = Math.max(0,-view.y / view.zoom);
   const xb = Math.min(c.width,(ctx.canvas.width-view.x)/view.zoom);
   const yb = Math.min(c.height,(ctx.canvas.height-view.y)/view.zoom);
-  const pad = weight + 1;
-  const lo = (a,p,offset,step) => Math.floor((a-p-offset)/step);
-  const hi = (a,p,offset,step) => Math.floor((a+p-offset)/step);
-  for (let j=Math.max(j0,lo(ya,h+pad,l.y,dy)); j<=Math.min(j1,hi(yb,h+pad,l.y,dy)); j++) {
-    const y = j*dy + l.y;
-    for (let i=Math.max(i0,lo(xa,w+pad,l.x,dx)); i<=Math.min(i1,hi(xb,w+pad,l.x,dx)); i++) {
-      const x = i*dx + l.x, b = boost(x,y);
-      const inside = contains(l.zone,x/c.width,y/c.height,s);
-      if (!inside && !b) continue;
-      if (hash(i,j,s+1) >= (density+(1-density)*b) * (inside ? 1 : b)) continue;
-      add(x,y,i,j,l.mode === 'image' ? cut : cut*(1-.65*b));
+  if (lat.polar) {
+    const {cx, cy, count} = rings(c,l);
+    const pad = Math.max(w, h) + weight + 1;
+    for (let k = 0; k < count; k++) {
+      const r = (k + .5) * dy, n = Math.max(1, Math.round(TAU * r / dx));
+      if (Math.hypot(Math.max(xa - cx, 0, cx - xb), Math.max(ya - cy, 0, cy - yb)) > r + pad) continue;
+      for (let i = 0; i < n; i++) {
+        const t = TAU * (i + (lat.offset && (k & 1) ? lat.offset : 0)) / n;
+        const rr = r + (lat.jitter ? (hash(i,k,s+307) - .5) * dy * lat.jitter/100 : 0);
+        const x = cx + rr*Math.cos(t), y = cy + rr*Math.sin(t);
+        if (x < xa - pad || x > xb + pad || y < ya - pad || y > yb + pad) continue;
+        visit(x,y,i,k,1,t + Math.PI/2);
+      }
+    }
+  } else {
+    const pad = weight + 1 + (lat.offset + lat.jitter/200) * dx;
+    const lo = (a,p,offset,step) => Math.floor((a-p-offset)/step);
+    const hi = (a,p,offset,step) => Math.floor((a+p-offset)/step);
+    const jlo = Math.max(j0,lo(ya,h+pad,l.y,dy)), jhi = Math.min(j1,hi(yb,h+pad,l.y,dy));
+    const ilo = Math.max(i0,lo(xa,w+pad,l.x,dx)), ihi = Math.min(i1,hi(xb,w+pad,l.x,dx));
+    if (lat.merge) {
+      for (let j = jlo & ~3; j <= jhi; j += 4) for (let i = ilo & ~3; i <= ihi; i += 4) block(i,j,4);
+    } else {
+      for (let j = jlo; j <= jhi; j++) for (let i = ilo; i <= ihi; i++) visit(...place(i,j),i,j,1,0);
     }
   }
-  if (strength && cut < 1 && scene.interaction.extraMarks) {
-    const x0=l.x+dx/2, y0=l.y+dy/2, chance=density*density*(1-cut);
+  if (strength && l.cut < 100 && scene.interaction.extraMarks) {
+    const x0=l.x+dx/2, y0=l.y+dy/2, chance=density*density*(1-l.cut/100);
     const minX=Math.max(xa,pointer.x-radius), maxX=Math.min(xb,pointer.x+radius);
     const minY=Math.max(ya,pointer.y-radius), maxY=Math.min(yb,pointer.y+radius);
     for(let j=Math.ceil((minY-y0)/dy);j<=(maxY-y0)/dy;j++) {
       for(let i=Math.ceil((minX-x0)/dx);i<=(maxX-x0)/dx;i++) {
         const x=i*dx+x0, y=j*dy+y0;
-        if(hash(i,j,s+59)<chance*boost(x,y)) add(x,y,i+6187,j+4051,cut);
+        if(hash(i,j,s+59)<chance*boost(x,y)) add(x,y,i+6187,j+4051,threshold(l,phase));
       }
     }
   }
-  batches.push(path);
+  paths.forEach((p, k) => batches[k].push(p));
+  // Each further ink is printed slightly off register, like a second pass through a press.
+  const [ox, oy] = ink.offset;
   const pass = op => {
-    for (const p of batches) ctx[op](p);
+    batches.forEach((list, k) => {
+      ctx.fillStyle = ctx.shadowColor = inks[k];
+      ctx.translate(ox*k, oy*k);
+      for (const p of list) ctx[op](p);
+      ctx.translate(-ox*k, -oy*k);
+    });
     for (const args of texts) paintGlyph(...args, op+'Text');
   };
   if (l.union && weight) {
@@ -215,5 +433,14 @@ export function renderLayer(ctx, scene, l, view, phase, pointer, image) {
     if (l.hollow) ctx.globalCompositeOperation = 'destination-out';
     pass('fill');
   } else if (!l.hollow) pass('fill');
+  // Grain bites into the ink only, as if the paper showed through; empty cells stay clean.
+  if (ink.grain) {
+    ctx.shadowBlur = 0;
+    ctx.globalCompositeOperation = 'destination-out';
+    ctx.globalAlpha = ink.grain / 100;
+    ctx.fillStyle = grain(ctx);
+    ctx.setTransform(1,0,0,1,0,0);
+    ctx.fillRect(0,0,ctx.canvas.width,ctx.canvas.height);
+  }
   ctx.restore();
 }

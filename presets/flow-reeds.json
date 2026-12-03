@@ -1,0 +1,78 @@
+{
+  "version": 1,
+  "seed": 73,
+  "canvas": {
+    "width": 1280,
+    "height": 384,
+    "background": "#e8e2d4",
+    "transparent": false,
+    "fit": "cover",
+    "anchorX": 0.5,
+    "anchorY": 0.5,
+    "maxDpr": 2
+  },
+  "motion": {
+    "autoplay": true,
+    "fps": 24,
+    "timeScale": 1
+  },
+  "interaction": {
+    "radius": 0.18,
+    "extraMarks": false
+  },
+  "label": {
+    "show": true,
+    "title": "Flow reeds",
+    "caption": "顺流",
+    "color": "#222623",
+    "showMotionToggle": true
+  },
+  "layers": [
+    {
+      "name": "Current",
+      "shape": "line",
+      "mode": "drift",
+      "fill": "#222623",
+      "size": 5,
+      "gap": 9,
+      "aspect": 3.4,
+      "cut": 26,
+      "scale": 180,
+      "range": 40,
+      "speed": 0.22,
+      "field": {
+        "angle": -14,
+        "stretch": 1.8
+      },
+      "lattice": {
+        "jitter": 35
+      },
+      "mark": {
+        "flow": true
+      },
+      "ink": {
+        "colors": [
+          "#6e786c",
+          "#222623"
+        ],
+        "dither": 40
+      }
+    },
+    {
+      "name": "Embers",
+      "shape": "dot",
+      "mode": "drift",
+      "fill": "#c94a29",
+      "size": 5,
+      "gap": 18,
+      "cut": 76,
+      "scale": 180,
+      "speed": 0.22,
+      "salt": 0,
+      "field": {
+        "angle": -14,
+        "stretch": 1.8
+      }
+    }
+  ]
+}

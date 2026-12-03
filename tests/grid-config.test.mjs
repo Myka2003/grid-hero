@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {normalizeScene} from '../src/config.mjs';
-import {field, grid, backingSize, makeSchedule} from '../src/renderer.mjs';
+import {animated, cells, field, grid, backingSize, makeSchedule, threshold} from '../src/renderer.mjs';
 
 const raw = JSON.parse(await readFile(new URL('../scene.json', import.meta.url)));
 const minimal = (layer = {}) => ({version: 1, layers: [{...layer}]});
@@ -76,4 +76,74 @@ test('frame pacing carries remainder, preserves 6 fps speed, and resets after pa
   assert.ok(Math.abs(slow.step(170)-.170) < .001);
   slow.reset();
   assert.equal(slow.step(10_000),0);
+});
+
+test('the four optional dimensions default to the original look', () => {
+  const [l] = normalizeScene(minimal()).layers;
+  assert.deepEqual(l.field, {angle: 0, stretch: 1, center: [.5, .5], warp: 0, pulse: 0, shimmer: 0, with: null});
+  assert.deepEqual(l.lattice, {offset: 0, jitter: 0, merge: 0, polar: false});
+  assert.deepEqual(l.mark, {turn: 0, scatter: 0, flow: false});
+  assert.deepEqual(l.ink, {colors: [], by: 'field', dither: 0, offset: [0, 0], glow: 0, grain: 0});
+  assert.equal(l.blend, 'normal');
+});
+
+test('nested dimensions validate strictly and name the offending path', () => {
+  const ok = normalizeScene(minimal({mode: 'radial', shape: 'arc', blend: 'mask', bounds: [0, .2, .6, 1],
+    field: {angle: -30, stretch: 4, warp: 40, pulse: 40, with: {mode: 'bands', op: 'subtract', scale: 30}},
+    lattice: {offset: .5, jitter: 20, merge: 60}, mark: {scatter: 360, flow: true},
+    ink: {colors: ['#112233', '#ddeeff'], by: 'y', dither: 80, offset: [2, -1], glow: 6, grain: 30}})).layers[0];
+  assert.equal(ok.field.with.op, 'subtract');
+  assert.equal(normalizeScene(minimal({scale: 77, field: {with: {}}})).layers[0].field.with.scale, 77);
+  for (const [bad, where] of [
+    [{palette: ['#000000']}, /palette/], [{angle: 10}, /angle/],
+    [{field: {spin: 1}}, /field\.spin/], [{field: {with: {mode: 'image'}}}, /field\.with\.mode/],
+    [{field: {with: {op: 'xor'}}}, /field\.with\.op/], [{lattice: {offset: 2}}, /lattice\.offset/],
+    [{mark: {flow: 1}}, /mark\.flow/], [{ink: {colors: Array(7).fill('#000000')}}, /ink\.colors/],
+    [{ink: {by: 'hue'}}, /ink\.by/], [{ink: {offset: [0]}}, /ink\.offset/], [{field: null}, /field/],
+  ]) assert.throws(() => normalizeScene(minimal(bad)), where);
+});
+
+test('geometric fields are exact and meet a second field by the chosen rule', () => {
+  const {canvas, layers: [l]} = normalizeScene(minimal({mode: 'radial', scale: 100}));
+  assert.equal(field(l, canvas, 3, 600, 192, 0, 0, 0), 1);
+  assert.equal(field(l, canvas, 3, 600, 292, 0, 0, 0), 0);
+  const pick = op => normalizeScene(minimal({mode: 'radial', scale: 100,
+    field: {with: {mode: 'linear', scale: 100, op}}})).layers[0];
+  const at = op => field(pick(op), canvas, 3, 600, 232, 0, 0, 0); // radial .6, linear .1
+  assert.ok(Math.abs(at('union') - .6) < 1e-9);
+  assert.ok(Math.abs(at('intersect') - .1) < 1e-9);
+  assert.ok(Math.abs(at('subtract') - .5) < 1e-9);
+  assert.ok(Math.abs(at('multiply') - .06) < 1e-9);
+  for (const mode of ['bands', 'ripple', 'spiral', 'linear']) {
+    const v = field({...l, mode}, canvas, 3, 400, 100, 0, 0, .2);
+    assert.ok(v >= 0 && v <= 1, mode);
+  }
+});
+
+test('direction and warp reshape a field; warp also lets a still field drift', () => {
+  const {canvas, layers: [l]} = normalizeScene(minimal({mode: 'linear', scale: 200}));
+  const turned = {...l, field: {...l.field, angle: 90}};
+  assert.equal(field(l, canvas, 3, 100, 192, 0, 0, 0), field(l, canvas, 3, 1100, 192, 0, 0, 0));
+  assert.notEqual(field(turned, canvas, 3, 100, 192, 0, 0, 0), field(turned, canvas, 3, 1100, 192, 0, 0, 0));
+  assert.equal(animated(l), false);
+  assert.equal(animated({...l, field: {...l.field, warp: 30}}), true);
+  assert.equal(animated({...l, mode: 'ripple'}), true);
+});
+
+test('pulse breathes on the shared phase clock and shimmer staggers it per cell', () => {
+  const [l] = normalizeScene(minimal({cut: 50})).layers;
+  assert.equal(threshold(l, .25), .5);
+  const b = {...l, field: {...l.field, pulse: 50}};
+  assert.ok(threshold(b, .25) > .5 && threshold(b, .75) < .5);
+  assert.notEqual(threshold(b, .25, .3), threshold(b, .25));
+  assert.equal(animated({...l, mode: 'random', cut: 0, speed: .2}), false);
+  assert.equal(animated({...b, mode: 'random', cut: 0, speed: .2}), true);
+});
+
+test('a polar lattice is budgeted by its rings, not by the rectangle around them', () => {
+  const s = normalizeScene(minimal({size: 4, gap: 4, lattice: {polar: true}}));
+  const n = cells(s.canvas, s.layers[0]);
+  const {i0, i1, j0, j1} = grid(s.canvas, s.layers[0]);
+  assert.ok(n > 0 && n !== (i1 - i0 + 1) * (j1 - j0 + 1));
+  assert.throws(() => normalizeScene(minimal({size: 1, gap: 2, lattice: {polar: true}})), /grid budget/);
 });

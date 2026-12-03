@@ -1,0 +1,96 @@
+{
+  "version": 1,
+  "seed": 318,
+  "canvas": {
+    "width": 1024,
+    "height": 768,
+    "background": "#f4ede1",
+    "transparent": false,
+    "fit": "cover",
+    "anchorX": 0.5,
+    "anchorY": 0.5,
+    "maxDpr": 2
+  },
+  "motion": {
+    "autoplay": true,
+    "fps": 24,
+    "timeScale": 1
+  },
+  "interaction": {
+    "radius": 0.18,
+    "extraMarks": false
+  },
+  "label": {
+    "show": true,
+    "title": "Riso sun",
+    "caption": "孔版落日",
+    "color": "#1f2421",
+    "showMotionToggle": true
+  },
+  "layers": [
+    {
+      "name": "Slotted disc",
+      "shape": "dot",
+      "mode": "radial",
+      "size": 8,
+      "gap": 2,
+      "cut": 18,
+      "scale": 290,
+      "range": 55,
+      "speed": 0.18,
+      "field": {
+        "center": [
+          0.5,
+          0.46
+        ],
+        "warp": 10,
+        "with": {
+          "mode": "bands",
+          "scale": 26,
+          "op": "subtract"
+        }
+      },
+      "ink": {
+        "colors": [
+          "#1d3557",
+          "#e63946",
+          "#f4a261"
+        ],
+        "dither": 48,
+        "offset": [
+          1.5,
+          1
+        ],
+        "grain": 22
+      }
+    },
+    {
+      "name": "Horizon",
+      "shape": "line",
+      "mode": "linear",
+      "fill": "#1d3557",
+      "size": 3,
+      "gap": 6,
+      "aspect": 3.5,
+      "cut": 52,
+      "scale": 220,
+      "speed": 0.18,
+      "bounds": [
+        0.08,
+        0.58,
+        0.92,
+        0.9
+      ],
+      "field": {
+        "center": [
+          0.5,
+          0.72
+        ],
+        "warp": 14
+      },
+      "ink": {
+        "grain": 18
+      }
+    }
+  ]
+}

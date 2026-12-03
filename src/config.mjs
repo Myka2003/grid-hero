@@ -1,7 +1,10 @@
-import {grid} from './renderer.mjs?v=2';
+import {BLENDS, MEET, cells} from './renderer.mjs?v=4';
 
-export const SHAPES = ['dot', 'triangle', 'rectangle', 'rounded-star', 'binary', 'ascii'];
-export const MODES = ['random', 'smooth', 'fractal', 'snakes', 'blobs', 'image', 'drift', 'gradient'];
+export const SHAPES = ['dot', 'triangle', 'rectangle', 'rounded-star', 'binary', 'ascii',
+  'ring', 'line', 'cross', 'arc', 'diagonal'];
+export const MODES = ['random', 'smooth', 'fractal', 'snakes', 'blobs', 'image', 'drift', 'gradient',
+  'radial', 'linear', 'bands', 'ripple', 'spiral'];
+export const INKS = ['field', 'x', 'y', 'cell'];
 export const ZONES = ['full', 'diagonal', 'upper-island', 'lower-island', 'crosscurrent', 'orbit'];
 
 function fail(path, message) { throw new Error(`${path}: ${message}`); }
@@ -11,6 +14,9 @@ const bool = b => typeof b === 'boolean';
 const color = s => typeof s === 'string' && /^#[a-f\d]{6}$/i.test(s);
 const oneOf = values => v => values.includes(v);
 const object = v => v !== null && typeof v === 'object' && !Array.isArray(v);
+const palette = a => Array.isArray(a) && a.length <= 6 && a.every(color);
+const pair = (min, max) => a => Array.isArray(a) && a.length === 2 && a.every(num(min, max));
+const bounds = a => Array.isArray(a) && a.length === 4 && a.every(num(0, 1)) && a[0] < a[2] && a[1] < a[3];
 const imageName = s => typeof s === 'string' && /^[a-z0-9][a-z0-9_.-]{0,79}\.(png|jpg|jpeg|webp|avif)$/i.test(s);
 
 function read(value, schema, path) {
@@ -34,6 +40,33 @@ const layerSchema = {
   salt: [0, num(0, 999999, true)], visible: [true, bool], opacity: [1, num(0, 1)],
   chars: ['@%#*+=-:.', s => text(64)(s) && s.length > 0], hollow: [false, bool], union: [false, bool],
   mouse: [false, bool], mouseStrength: [50, num(0, 100)], image: [null, s => s === null || imageName(s)],
+  blend: ['normal', oneOf(Object.keys(BLENDS))], bounds: [[0, 0, 1, 1], bounds],
+  field: [{}, object], lattice: [{}, object], mark: [{}, object], ink: [{}, object],
+};
+
+// Four optional dimensions of a layer. Omitted, each one leaves the original look untouched.
+const parts = {
+  // How intensity is shaped: direction, distortion, a second field to meet, and breath.
+  field: {
+    angle: [0, num(-360, 360)], stretch: [1, num(.1, 10)], center: [[.5, .5], pair(-1, 2)],
+    warp: [0, num(0, 100)], pulse: [0, num(0, 100)], shimmer: [0, num(0, 100)],
+    with: [null, v => v === null || object(v)],
+  },
+  // Where cells sit: brick offset, hand-placed jitter, merged blocks, or rings.
+  lattice: {
+    offset: [0, num(0, 1)], jitter: [0, num(0, 100)], merge: [0, num(0, 100)], polar: [false, bool],
+  },
+  // How each mark turns: a fixed angle, a random spread, or along the field.
+  mark: {turn: [0, num(-360, 360)], scatter: [0, num(0, 360)], flow: [false, bool]},
+  // How marks take colour and meet the paper.
+  ink: {
+    colors: [[], palette], by: ['field', oneOf(INKS)], dither: [0, num(0, 100)],
+    offset: [[0, 0], pair(-24, 24)], glow: [0, num(0, 40)], grain: [0, num(0, 100)],
+  },
+};
+const meeting = {
+  mode: ['smooth', oneOf(MODES.filter(m => m !== 'image'))], scale: [null, v => v === null || num(8, 1000)(v)],
+  op: ['union', oneOf(Object.keys(MEET))],
 };
 
 export function normalizeScene(input) {
@@ -65,12 +98,21 @@ export function normalizeScene(input) {
     const l = read(inputLayer, layerSchema, path);
     if (!Object.hasOwn(inputLayer, 'salt')) l.salt = 101 * i;
     if (!l.name) l.name = `Layer ${i + 1}`;
+    l.bounds = [...l.bounds];
+    for (const [key, schema] of Object.entries(parts)) l[key] = read(l[key], schema, `${path}.${key}`);
+    const f = l.field;
+    f.center = [...f.center];
+    if (f.with) {
+      f.with = read(f.with, meeting, `${path}.field.with`);
+      f.with.scale ??= l.scale;
+    }
+    l.ink.colors = [...l.ink.colors];
+    l.ink.offset = [...l.ink.offset];
     if (l.mode === 'image' && !l.image) fail(`${path}.image`, 'image mode requires a local raster filename');
     // All layers are limited, including hidden layers that can later be enabled.
-    const {i0,i1,j0,j1} = grid(s.canvas, l);
-    const cells = (i1 - i0 + 1) * (j1 - j0 + 1);
-    total += cells;
-    if (cells > 100000 || total > 220000) fail(path, 'grid budget exceeded; use fewer layers or a larger pitch');
+    const n = cells(s.canvas, l);
+    total += n;
+    if (n > 100000 || total > 220000) fail(path, 'grid budget exceeded; use fewer layers or a larger pitch');
     return l;
   });
   return s;

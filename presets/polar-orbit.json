@@ -1,0 +1,78 @@
+{
+  "version": 1,
+  "seed": 144,
+  "canvas": {
+    "width": 900,
+    "height": 900,
+    "background": "#0f1618",
+    "transparent": false,
+    "fit": "cover",
+    "anchorX": 0.5,
+    "anchorY": 0.5,
+    "maxDpr": 2
+  },
+  "motion": {
+    "autoplay": true,
+    "fps": 24,
+    "timeScale": 1
+  },
+  "interaction": {
+    "radius": 0.18,
+    "extraMarks": false
+  },
+  "label": {
+    "show": true,
+    "title": "Polar orbit",
+    "caption": "极环",
+    "color": "#dce4d7",
+    "showMotionToggle": true
+  },
+  "layers": [
+    {
+      "name": "Rings",
+      "shape": "rectangle",
+      "mode": "spiral",
+      "size": 5,
+      "gap": 9,
+      "aspect": 2.4,
+      "cut": 32,
+      "scale": 170,
+      "range": 45,
+      "speed": 0.2,
+      "field": {
+        "pulse": 28,
+        "shimmer": 40
+      },
+      "lattice": {
+        "polar": true,
+        "offset": 0.5
+      },
+      "ink": {
+        "colors": [
+          "#355c67",
+          "#9db4ab",
+          "#e2b46d"
+        ],
+        "dither": 35,
+        "glow": 4
+      }
+    },
+    {
+      "name": "Core",
+      "shape": "ring",
+      "mode": "radial",
+      "fill": "#e2b46d",
+      "size": 26,
+      "gap": 14,
+      "cut": 72,
+      "scale": 150,
+      "speed": 0.2,
+      "field": {
+        "pulse": 28
+      },
+      "lattice": {
+        "polar": true
+      }
+    }
+  ]
+}

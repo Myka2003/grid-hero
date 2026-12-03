@@ -28,12 +28,50 @@ images/         可选，mode: "image" 用的本地图片
 | 类别 | 选项 |
 |---|---|
 | 标识与可见性 | `name`、`visible`、`opacity` (0–1)、`salt` (0–999999；省略时用图层索引 × 101) |
-| 笔触 | `shape`: `dot`, `triangle`, `rectangle`, `rounded-star`, `binary`, `ascii`；`fill` / `stroke` (`#rrggbb`)、`width` (0–12)、`hollow`、`union`、`chars` (ASCII 图层字库，1–64 字符) |
-| 格网 | `size` (1–120)、`gap` (−24–240)、`aspect` (0.1–360，仅矩形和 ASCII)、`rounding` (0–100，仅矩形)、`x` / `y` (−4096–4096) |
-| 强度 | `mode`: `random`, `smooth`, `fractal`, `snakes`, `blobs`, `image`, `drift`, `gradient`；`scale` (8–1000)、`density` / `cut` / `range` (0–100：格点密度 / 强度门槛 / 尺寸波动) |
-| 区域 | `zone`: `full`, `diagonal`, `upper-island`, `lower-island`, `crosscurrent`, `orbit` |
-| 动效 | `phase` (−10000–10000)、`speed` (−2–2，每秒相位推进量；0 固定；正负号改变方向)；`mouse`、`mouseStrength` (0–100) |
-| 图像 | `mode: "image"` 时必须设 `image`，为仓库内 `images/` 目录下的文件名（PNG、JPEG、WebP、AVIF），不接受网址；图片读不到只跳过该层 |
+| 笔触 | `shape`: `dot`, `triangle`, `rectangle`, `rounded-star`, `binary`, `ascii`, `ring`（环）, `line`（短线，受 `aspect`）, `cross`（十字）, `arc`（Truchet 四分之一弧，转动后首尾相接）, `diagonal`（半格三角）；`fill` / `stroke` (`#rrggbb`)、`width` (0–12)、`hollow`、`union`、`chars` (1–64 字符) |
+| 格网 | `size` (1–120)、`gap` (−24–240)、`aspect` (0.1–360，仅 `rectangle` / `ascii` / `line`)、`rounding` (0–100，仅矩形)、`x` / `y` (−4096–4096) |
+| 强度 | `mode`：噪声类 `random`, `smooth`, `fractal`, `snakes`, `blobs`, `drift`, `gradient`, `image`；几何类 `radial`（圆盘，半径 = `scale`）, `linear`（直线渐变）, `bands`（条带）, `ripple`（同心环）, `spiral`（螺旋）。`scale` (8–1000)、`density` / `cut` / `range` (0–100) |
+| 区域 | `zone`: `full`, `diagonal`, `upper-island`, `lower-island`, `crosscurrent`, `orbit`；`bounds` `[x0, y0, x1, y1]`（0–1，与 `zone` 取交集） |
+| 合成 | `blend`: `normal`, `multiply`, `screen`, `overlay`, `darken`, `lighten`, `difference`, `add`, `mask`（只画在下方已有笔触上）, `knockout`（挖空下方图层） |
+| 动效 | `phase` (−10000–10000)、`speed` (−2–2，每秒相位推进量)；`mouse`、`mouseStrength` (0–100) |
+| 图像 | `mode: "image"` 时必须设 `image`，为 `images/` 下的文件名（PNG、JPEG、WebP、AVIF），不接受网址 |
+
+### 四个可选维度
+
+每层还可以带 `field`、`lattice`、`mark`、`ink` 四个小对象。省略任何一个，这一层就和原来一模一样；只写需要的键。
+
+| 对象 | 键 | 作用 |
+|---|---|---|
+| `field` 场 | `angle` (−360–360)、`stretch` (0.1–10)、`center` `[x, y]`（画幅比例，−1–2） | 绕中心旋转、拉长强度场；几何场的圆心也在这里。格网本身不转 |
+| | `warp` (0–100) | 用噪声扭曲坐标：圆变成水滴，条带变成木纹。几何场加了 `warp` 也会随 `speed` 流动 |
+| | `with` `{mode, scale, op}` | 第二个场与本层的场相遇。`op`: `union`（取大）, `intersect`（取小）, `subtract`, `multiply`, `difference`。`scale` 省略时沿用本层；与本层共享方向和扭曲 |
+| | `pulse` (0–100)、`shimmer` (0–100) | `pulse` 让门槛随相位一起呼吸；`shimmer` 让每格错开一点节拍，呼吸变成闪烁 |
+| `lattice` 格位 | `offset` (0–1) | 奇数行错开一段：0.5 是砖缝，配圆点就近似六边形 |
+| | `jitter` (0–100) | 每格位置随机偏移，像手放上去的 |
+| | `merge` (0–100) | 把 4×4 的格子按概率并成大块、2×2 中块或单格，形成大小分级的方块构图 |
+| | `polar` | 行绕成同心环：`size + gap` 是环距，`x` / `y` 移动圆心，笔触沿切向摆放 |
+| `mark` 朝向 | `turn` (−360–360)、`scatter` (0–360)、`flow` | 固定角度、每格随机散开的角度、沿场的等值线。`arc` / `diagonal` / `line` / `rectangle` 会吸附到能首尾相接的角度：`arc` + `scatter: 360` 即 Truchet 迷宫 |
+| `ink` 着色 | `colors`（0–6 个 `#rrggbb`，空时用 `fill`）、`by`: `field` / `x` / `y` / `cell` | 按场强、横向、纵向或逐格随机分配颜色 |
+| | `dither` (0–100) | 有序抖动：两色交界处变成棋盘般的过渡，门槛的边缘也随之颗粒化 |
+| | `offset` `[dx, dy]` (−24–24) | 第 n 种颜色偏移 n 倍，像套色没对准的孔版印刷 |
+| | `glow` (0–40) | 笔触以自身颜色发光 |
+| | `grain` (0–100) | 纸纹咬进墨里，空格不受影响 |
+
+## 例子
+
+一个被条带切开的圆，边缘轻微晃动，随机色点像套印：
+
+```json
+{"shape": "dot", "mode": "radial", "scale": 150, "size": 6, "gap": 2, "cut": 30,
+ "field": {"warp": 12, "with": {"mode": "bands", "scale": 18, "op": "subtract"}},
+ "ink": {"colors": ["#1d3b8f", "#e8452c"], "by": "cell", "offset": [1.5, 1]}}
+```
+
+一张 Truchet 迷宫：每格随机转 90° 的倍数，弧线自动首尾相接
+
+```json
+{"shape": "arc", "mode": "smooth", "size": 18, "gap": 0, "cut": 0, "mark": {"scatter": 360}}
+```
 
 ## 怎么调才不乱
 
@@ -41,6 +79,10 @@ images/         可选，mode: "image" 用的本地图片
 
 - **想减轻杂乱**：先提高次要图层的 `cut`，或降低它的 `opacity`。不用换 seed。
 - **想让两层咬合**：给它们相同的 `salt`、`mode`、`scale` 和 `speed`，两条等高线会沿同一份强度场走，边缘自然贴合。
+- **想要一个干净的形**：用几何场（`radial` / `linear` / `bands`）定形，再用一点 `field.warp` 让它活过来，比在噪声里碰运气可靠。
+- **想让一层成形、另一层只在形里显现**：下层定出形状，上层用 `blend: "mask"`；想在形里开窗，用 `knockout`；在同一层里做，用 `field.with` 的 `intersect` / `subtract`。
+- **想要一块渐变的面而不是三层叠色**：同一层给 `ink.colors`，再加 `dither`，比三层不同 `cut` 更省也更整。
+- **想要构图的层级而不是均匀的格子**：`lattice.merge` 让大块和小格共存。
 - **想让画面安静下来**：减少到 2–3 层，其余靠 `opacity` 压到 0.5 以下。
 - **想让节奏变慢**：调小 `motion.timeScale` 和每层的 `speed`，比调 `fps` 更自然——`fps` 只影响流畅度，不影响速度。
 

@@ -110,5 +110,40 @@
     "name": "Star lattice",
     "layers": 2,
     "size": "900x900"
+  },
+  {
+    "slug": "riso-sun",
+    "title": "孔版落日",
+    "name": "Riso sun",
+    "layers": 2,
+    "size": "1024x768"
+  },
+  {
+    "slug": "truchet-maze",
+    "title": "迷弧",
+    "name": "Truchet maze",
+    "layers": 2,
+    "size": "900x900"
+  },
+  {
+    "slug": "bauhaus-blocks",
+    "title": "并格",
+    "name": "Bauhaus blocks",
+    "layers": 2,
+    "size": "1024x768"
+  },
+  {
+    "slug": "polar-orbit",
+    "title": "极环",
+    "name": "Polar orbit",
+    "layers": 2,
+    "size": "900x900"
+  },
+  {
+    "slug": "flow-reeds",
+    "title": "顺流",
+    "name": "Flow reeds",
+    "layers": 2,
+    "size": "1280x384"
   }
 ]

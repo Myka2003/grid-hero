@@ -1,0 +1,67 @@
+{
+  "version": 1,
+  "seed": 82,
+  "canvas": {
+    "width": 900,
+    "height": 900,
+    "background": "#161816",
+    "transparent": false,
+    "fit": "cover",
+    "anchorX": 0.5,
+    "anchorY": 0.5,
+    "maxDpr": 2
+  },
+  "motion": {
+    "autoplay": true,
+    "fps": 24,
+    "timeScale": 1
+  },
+  "interaction": {
+    "radius": 0.18,
+    "extraMarks": false
+  },
+  "label": {
+    "show": true,
+    "title": "Truchet maze",
+    "caption": "迷弧",
+    "color": "#e6e1d3",
+    "showMotionToggle": true
+  },
+  "layers": [
+    {
+      "name": "Subtle weave",
+      "shape": "arc",
+      "mode": "random",
+      "fill": "#2a302c",
+      "size": 30,
+      "gap": 0,
+      "cut": 0,
+      "speed": 0,
+      "mark": {
+        "scatter": 360
+      }
+    },
+    {
+      "name": "Lit paths",
+      "shape": "arc",
+      "mode": "blobs",
+      "fill": "#e6e1d3",
+      "size": 30,
+      "gap": 0,
+      "cut": 42,
+      "scale": 210,
+      "speed": 0.16,
+      "salt": 0,
+      "mark": {
+        "scatter": 360
+      },
+      "ink": {
+        "colors": [
+          "#c85a32",
+          "#e6e1d3"
+        ],
+        "dither": 30
+      }
+    }
+  ]
+}
