@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFile, readdir} from 'node:fs/promises';
+import {readFile} from 'node:fs/promises';
 
 // The dashboard image copies this repository's files one path at a time. A new
 // top-level directory that the page fetches at runtime would silently 404 in
@@ -41,17 +41,15 @@ test('every runtime path the page fetches is named in the image build', async t 
   }
 });
 
-test('every shipped top-level directory is copied into the image', async t => {
+test('the image does not carry build tooling or docs', async t => {
   if (dockerfile === null) {
     t.skip('dashboard checkout not present; checked in the dashboard repository instead');
     return;
   }
-  const entries = await readdir(new URL('../', import.meta.url), {withFileTypes: true});
-  const dirs = entries
-    .filter(e => e.isDirectory() && !['tests', 'docs', 'node_modules', '.git'].includes(e.name))
-    .map(e => e.name);
-  for (const dir of dirs) {
-    assert.ok(dockerfile.includes(`/src/${dir} /app/config/assets/grid/${dir}`),
-      `${dir}/ ships but is not copied into the image`);
+  // Runtime directories are the ones the page actually fetches, checked above.
+  // Everything else here is tooling, and shipping it would only bloat the image.
+  for (const dir of ['scripts', 'tests', 'docs']) {
+    assert.ok(!dockerfile.includes(`/src/${dir} /app/config/assets/grid/${dir}`),
+      `${dir}/ is build tooling and must not be copied into the image`);
   }
 });

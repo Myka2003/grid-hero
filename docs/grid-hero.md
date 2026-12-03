@@ -124,3 +124,13 @@ pages:
 `head-widgets` 让它横跨整个内容区。改完 `scene.json` 推送即可，Glance 那边不用动；浏览器会重新验证配置的缓存。
 
 若要把 widget 整个撤掉，删掉 `head-widgets` 里那一条就行。
+
+## 多幅并排对比
+
+[`scene-lab.html`](./scene-lab.html) 是单文件试片台，双击即可打开，不需要服务器。它能一次铺开全部预设、按 1/2/3/4 个一行排列，并且支持「只刷新选中的那一格」——这样改参数时可以留住旧版本对照。
+
+试片台里的渲染器不是手抄的：`scripts/build-scene-lab.mjs` 从 `src/` 读取真实代码内联，并写入内容指纹；改了 `src/` 却忘记重建，`npm test` 会失败。改过源码或预设之后跑一次：
+
+```bash
+npm run build:lab
+```

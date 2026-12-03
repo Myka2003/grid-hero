@@ -17,6 +17,22 @@ python3 -m http.server 8000
 
 打开 `http://localhost:8000/`。改画面只改 `scene.json`，刷新即可。
 
+## 试片台（多幅并排对比）
+
+[`docs/scene-lab.html`](docs/scene-lab.html) 是一个单文件试片台：把多份场景并排挂起来看，一次比较多个版本。
+
+直接双击打开即可（`file://` 也能跑，不需要服务器）。里面可以：
+
+- 一次铺开全部 21 个预设，或按 1 / 2 / 3 / 4 个一行排列
+- 点某一格的「编辑」，把它的 JSON 载入编辑区；改完按 `Ctrl / ⌘ + Enter` **只刷新那一格**，其余保持不动
+- 粘贴 LLM 输出的 `scene.json`（接受代码围栏），校验失败会给出具体字段名，已画的画面不受影响
+
+它**不含手写的渲染器副本**：`scripts/build-scene-lab.mjs` 从 `src/` 读取真实代码内联进去，并写入一个内容指纹。改完 `src/` 忘了重建，`npm test` 会直接失败。
+
+```bash
+npm run build:lab   # 改过 src/ 或预设之后重建
+```
+
 ## 放到 Glance 主页上
 
 Glance 原生支持 `iframe` widget，不需要改 Glance 源码。等这个仓库发布出公网地址后（例如 GitHub Pages），在 `config/glance.yml` 的页面里加一条：
