@@ -462,7 +462,7 @@ export function renderLayer(ctx, scene, l, view, phase, pointer, image, focus) {
     texts.length = 0;
   }
   function paintGlyph(text, x, y, h, w, k, turn, method) {
-    if (fontSize !== h) { fontSize = h; ctx.font = `bold ${h}px monospace`; }
+    if (fontSize !== h) { fontSize = h; ctx.font = `700 ${h}px GridMono, ui-monospace, monospace`; }
     ctx.fillStyle = ctx.shadowColor = inks[k];
     if (turn) { ctx.save(); ctx.translate(x,y); ctx.rotate(turn); x = y = 0; }
     if (method) ctx[method](text,x,y,w);

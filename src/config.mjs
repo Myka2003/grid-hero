@@ -1,4 +1,4 @@
-import {BLENDS, MEET, cells} from './renderer.mjs?v=8';
+import {BLENDS, MEET, cells} from './renderer.mjs?v=9';
 
 export const SHAPES = ['dot', 'triangle', 'rectangle', 'rounded-star', 'binary', 'ascii',
   'ring', 'line', 'cross', 'arc', 'diagonal', 'rhombus'];

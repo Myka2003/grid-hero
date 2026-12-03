@@ -328,3 +328,36 @@ test('band quantises a continuous ramp into visible steps', () => {
     }
   }
 });
+
+// ---- the bundled face -------------------------------------------------------
+
+test('the renderer asks for a face the page actually ships', async () => {
+  const {readFile} = await import('node:fs/promises');
+  const css = await readFile(new URL('../src/hero.css', import.meta.url), 'utf8');
+  const renderer = await readFile(new URL('../src/renderer.mjs', import.meta.url), 'utf8');
+  const hero = await readFile(new URL('../src/hero.mjs', import.meta.url), 'utf8');
+
+  // A generic `monospace` resolves differently on every machine, and in one real
+  // browser it was not even monospaced: @ % # * M came out 40.28 / 38.52 / 23.6 /
+  // 20.28 wide. Same seed, different picture. So the face has to be bundled.
+  assert.match(css, /@font-face\s*\{[^}]*font-family:\s*"GridMono"/,
+    'hero.css must declare the bundled face');
+  const url = css.match(/url\("([^"]+\.woff)"\)/);
+  assert.ok(url, 'the face must point at a woff file');
+  const file = new URL(`../src/${url[1].replace('./', '')}`, import.meta.url);
+  const bytes = await readFile(file);
+  assert.ok(bytes.length > 4000, 'the woff looks truncated');
+  assert.equal(bytes.subarray(0, 4).toString('latin1'), 'wOFF', 'not a woff container');
+
+  // The renderer must name it first, with a fallback behind it.
+  assert.match(renderer, /px GridMono,/, 'renderer must request GridMono');
+  assert.match(renderer, /GridMono,[^`]*monospace/, 'a monospace fallback must follow');
+
+  // And the first frame must wait for it: canvas does not reflow text when a font
+  // arrives, so drawing early would keep the fallback shape.
+  assert.match(hero, /document\.fonts\.load/, 'hero must wait for the face');
+
+  // The licence travels with the file, as OFL requires.
+  const licence = await readFile(new URL('../src/fonts/OFL.txt', import.meta.url), 'utf8');
+  assert.match(licence, /SIL Open Font License/i);
+});

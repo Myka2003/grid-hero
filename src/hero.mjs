@@ -1,5 +1,5 @@
-import {normalizeScene, presetFromSearch} from './config.mjs?v=8';
-import {BLENDS, animated, backingSize, focusPoint, hasDepth, makeSchedule, renderLayer, viewport} from './renderer.mjs?v=8';
+import {normalizeScene, presetFromSearch} from './config.mjs?v=9';
+import {BLENDS, animated, backingSize, focusPoint, hasDepth, makeSchedule, renderLayer, viewport} from './renderer.mjs?v=9';
 
 const canvas = document.getElementById('grid');
 const button = document.getElementById('motion');
@@ -153,9 +153,22 @@ function mount(scene) {
   syncMotion();
 }
 
+// The bundled face has to be ready before the first frame: canvas does not reflow
+// text when a webfont arrives, so a scene drawn with the fallback would keep that
+// fallback shape until something else forced a repaint. It would also mean the same
+// seed paints differently on two machines, which is the whole thing this fixes.
+async function ready() {
+  if (!document.fonts || !document.fonts.load) return;
+  try {
+    await document.fonts.load('700 40px GridMono');
+    await document.fonts.ready;
+  } catch {}
+}
+
 // ?preset=<slug> renders one of the bundled presets instead of scene.json,
 // which is how the dashboard can pick artwork without carrying a copy of it.
 try {
+  await ready();
   const slug = presetFromSearch(location.search);
   const source = slug ? `../presets/${slug}.json` : '../scene.json';
   const response = await fetch(new URL(source, import.meta.url), {cache: 'no-cache'});
