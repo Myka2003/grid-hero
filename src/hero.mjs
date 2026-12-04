@@ -1,5 +1,5 @@
 import {normalizeScene, presetFromSearch} from './config.mjs?v=13';
-import {BLENDS, animated, backingSize, falloffPass, focusPoint, grainPass, hasDepth, layerScale, makeSchedule, renderLayer, scanlinePass, viewport} from './renderer.mjs?v=13';
+import {BLENDS, animated, backingSize, falloffPass, fibrePass, focusPoint, grainPass, hasDepth, layerScale, makeSchedule, renderLayer, scanlinePass, viewport} from './renderer.mjs?v=13';
 
 const canvas = document.getElementById('grid');
 const button = document.getElementById('motion');
@@ -85,6 +85,7 @@ function mount(scene) {
     context.globalAlpha = 1;
     context.globalCompositeOperation = 'source-over';
     grainPass(context, scene.canvas.grain);
+    fibrePass(context, scene.canvas.fibre);
     scanlinePass(context, scene.canvas.scanline);
     falloffPass(context, scene.light ? scene.light.falloff : 0);
     context.globalCompositeOperation = 'source-over';

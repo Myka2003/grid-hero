@@ -1,0 +1,63 @@
+{
+  "version": 1,
+  "seed": 6103,
+  "canvas": {
+    "width": 1280,
+    "height": 384,
+    "background": "#141414",
+    "fit": "cover",
+    "maxDpr": 1.5,
+    "grain": 26
+  },
+  "motion": {
+    "autoplay": true,
+    "fps": 30,
+    "timeScale": 0.5
+  },
+  "label": {
+    "show": true,
+    "title": "Tide",
+    "caption": "潮汐",
+    "color": "#f1ecdc",
+    "showMotionToggle": true
+  },
+  "layers": [
+    {
+      "shape": "dot",
+      "mode": "radial",
+      "fill": "#141414",
+      "size": 20,
+      "gap": -8,
+      "density": 100,
+      "cut": 0,
+      "range": 40,
+      "scale": 220,
+      "speed": 0.25,
+      "field": {
+        "center": [
+          0.36,
+          0.64
+        ],
+        "warp": 60,
+        "stretch": 3.2,
+        "angle": -18
+      },
+      "lattice": {
+        "stream": 70,
+        "skew": 40
+      },
+      "mark": {},
+      "ink": {
+        "colors": [
+          "#141414",
+          "#1a8a3c",
+          "#ec6a4d",
+          "#7a5af0",
+          "#5fe0f0"
+        ],
+        "by": "field",
+        "steps": 48
+      }
+    }
+  ]
+}

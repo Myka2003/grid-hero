@@ -52,6 +52,9 @@ const parts = {
   field: {
     angle: [0, num(-360, 360)], stretch: [1, num(.1, 10)], center: [[.5, .5], pair(-1, 2)],
     warp: [0, num(0, 100)], pulse: [0, num(0, 100)], shimmer: [0, num(0, 100)],
+    // A life cycle is not a breathing threshold: each cell is born, swells and is gone,
+    // on its own clock. `shimmer` still decides who is born when.
+    life: [0, num(0, 100)],
     with: [null, v => v === null || object(v)],
     // Folding the coordinates before sampling makes the symmetry structural: every
     // mark, colour and glyph downstream inherits it. count 2 is a mirror, more is a kaleidoscope.
@@ -62,9 +65,19 @@ const parts = {
     offset: [0, num(0, 1)], jitter: [0, num(0, 100)], merge: [0, num(0, 100)], polar: [false, bool],
     // Jitter is a mark put down by hand and left there; wander keeps moving it.
     wander: [0, num(0, 100, true)],
+    // Stream carries marks along the field, the way a current carries what floats in it.
+    stream: [0, num(0, 100, true)],
+    // Skew shears the lattice, which is what turns a square screen into a halftone's.
+    skew: [0, num(0, 100, true)],
+    // A region edge that thins out instead of stopping, so a zone stops looking cut.
+    soft: [0, num(0, 100, true)],
   },
   // How each mark turns: a fixed angle, a random spread, or along the field.
-  mark: {turn: [0, num(-360, 360)], scatter: [0, num(0, 360)], flow: [false, bool], shade: [false, bool]},
+  mark: {turn: [0, num(-360, 360)], scatter: [0, num(0, 360)], flow: [false, bool], shade: [false, bool],
+    // `chars` read as a ring of directions rather than as weight, chosen by the field's slope.
+    arrow: [false, bool],
+    // The outline stops being a clean curve and takes a torn edge.
+    rough: [0, num(0, 100, true)]},
   // How marks take colour and meet the paper.
   ink: {
     colors: [[], palette], by: ['field', oneOf(INKS)], dither: [0, num(0, 100)],
@@ -117,6 +130,8 @@ export function normalizeScene(input) {
     maxDpr: [2, num(1, 3)],
     grain: [0, num(0, 100, true)],
     scanline: [0, num(0, 100, true)],
+    // Grain is isotropic, like film; fibre has a direction, like laid paper.
+    fibre: [0, num(0, 100, true)],
   }, 'canvas');
   s.motion = read(s.motion, {
     autoplay: [true, bool], fps: [24, num(6, 60, true)], timeScale: [1, num(0, 4)],
@@ -171,6 +186,14 @@ export function normalizeScene(input) {
     }
     if (l.depth.extrude > 0 && l.blend !== 'normal') {
       fail(`${path}.depth.extrude`, 'extrude needs blend: normal so its side wall stays visible');
+    }
+    // One glyph means one thing: a set cannot be both a weight ramp and a ring of
+    // directions, because both would have to claim the same character.
+    if (l.mark.shade && l.mark.arrow) {
+      fail(`${path}.mark.arrow`, 'a character set is either weight (shade) or direction (arrow), not both');
+    }
+    if (l.mark.arrow && l.chars.length < 2) {
+      fail(`${path}.chars`, 'arrow needs at least two characters to name directions');
     }
     // Relief and melting ask for opposite things: relief is read from the edges of
     // marks, and a melted layer is painted at a fraction of its size where those

@@ -285,5 +285,40 @@
     "name": "Wandering lattice",
     "layers": 1,
     "size": "1280x384"
+  },
+  {
+    "slug": "tide",
+    "title": "潮汐",
+    "name": "Tide",
+    "layers": 1,
+    "size": "1280x384"
+  },
+  {
+    "slug": "ephemeris",
+    "title": "生灭",
+    "name": "Ephemeris",
+    "layers": 1,
+    "size": "1280x384"
+  },
+  {
+    "slug": "wind-vane",
+    "title": "风向",
+    "name": "Wind vane",
+    "layers": 1,
+    "size": "1280x384"
+  },
+  {
+    "slug": "bramble",
+    "title": "毛边",
+    "name": "Bramble",
+    "layers": 1,
+    "size": "1280x384"
+  },
+  {
+    "slug": "laid-paper",
+    "title": "帘纹纸",
+    "name": "Laid paper",
+    "layers": 1,
+    "size": "1280x384"
   }
 ]

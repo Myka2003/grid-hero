@@ -169,19 +169,23 @@ export function field(l, canvas, seed, x, y, i, j, phase, image) {
   return src[1] ? MEET[src[1].op](own, sample(src[1], canvas, seed + 4093, x, y, i, j, phase, image)) : own;
 }
 
-function contains(zone, u, v, seed) {
-  if (zone === 'full') return true;
+// How far inside its region a point sits, positive inside and negative outside.
+// A hard edge is simply margin > 0; a soft one fades across the margin, so a zone
+// thins out rather than stopping at a line of cells.
+function margin(zone, u, v, seed) {
+  if (zone === 'full') return 1;
   const warp = .085 * (noise(u * 7, v * 7, seed) - .5);
   u += warp;
   v += warp;
-  const ellipse = (cx, cy, a, b) => ((u-cx)/a)**2 + ((v-cy)/b)**2 < 1;
+  const ellipse = (cx, cy, a, b) => 1 - Math.hypot((u-cx)/a, (v-cy)/b);
   switch (zone) {
     case 'upper-island': return ellipse(.43,.20,.41,.22);
     case 'lower-island': return ellipse(.51,.71,.39,.19);
     case 'orbit': return ellipse(.51,.48,.42,.34);
-    case 'diagonal': return Math.abs(v - (.19+.65*u+.10*Math.sin(8*u))) < .06+.1*Math.sin(3*u)**2;
-    case 'crosscurrent': return Math.abs(v - (.64-.28*u+.11*Math.sin(9*u))) < .10;
+    case 'diagonal': return (.06+.1*Math.sin(3*u)**2 - Math.abs(v - (.19+.65*u+.10*Math.sin(8*u)))) / .2;
+    case 'crosscurrent': return (.10 - Math.abs(v - (.64-.28*u+.11*Math.sin(9*u)))) / .2;
   }
+  return 1;
 }
 
 function mark(p, l, x, y, w, h, turn) {
@@ -194,9 +198,11 @@ function mark(p, l, x, y, w, h, turn) {
   const a = w / 2, b = h / 2;
   switch (l.shape) {
     case 'dot':
+      if (l.mark.rough) { roughPath(p, x, y, a, b, l.mark.rough); return; }
       p.moveTo(x + a, y); p.arc(x, y, a, 0, TAU); return;
     case 'ring':
       // Opposite windings make the hole a hole, under nonzero fill as well.
+      if (l.mark.rough) { roughPath(p, x, y, a, b, l.mark.rough); roughPath(p, x, y, a*.55, b*.55, l.mark.rough); return; }
       p.moveTo(x + a, y); p.arc(x, y, a, 0, TAU);
       p.moveTo(x + a*.55, y); p.arc(x, y, a*.55, 0, TAU, true); return;
     case 'line': {
@@ -353,6 +359,31 @@ export function scanlinePass(ctx, amount) {
   ctx.restore();
 }
 
+let fibreTile;
+// Grain is isotropic, like film. Fibre has a direction, like the laid lines of paper:
+// the same bite, but stretched along one axis so it reads as a weave of threads.
+export function fibrePass(ctx, amount) {
+  if (!amount) return;
+  if (!fibreTile) {
+    const w = 96, h = 24;
+    fibreTile = document.createElement('canvas');
+    fibreTile.width = w; fibreTile.height = h;
+    const g = fibreTile.getContext('2d'), img = g.createImageData(w, h);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      // Eight pixels wide and one tall, so the noise smears into strands.
+      img.data[4 * (y * w + x) + 3] = Math.round(255 * hash(x >> 3, y, 9311) ** 2.2);
+    }
+    g.putImageData(img, 0, 0);
+  }
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalCompositeOperation = 'destination-out';
+  ctx.globalAlpha = amount / 100 * .7;
+  ctx.fillStyle = ctx.createPattern(fibreTile, 'repeat');
+  ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+  ctx.restore();
+}
+
 // A light standing in the frame falls off toward the corners. Same source-atop
 // reasoning as the scanlines.
 export function falloffPass(ctx, amount) {
@@ -476,7 +507,18 @@ function chromatic(ctx, px) {
   ctx.globalCompositeOperation = 'source-over';
 }
 
-function inBounds([x0, y0, x1, y1], u, v) { return u >= x0 && u <= x1 && v >= y0 && v <= y1; }
+// The outline stops being a clean curve. The seed comes from where the mark sits, so
+// a mark keeps the same torn edge from frame to frame.
+function roughPath(p, x, y, a, b, amount) {
+  const n = 16, sv = Math.round(x * 3.1 + y * 7.7);
+  for (let k = 0; k < n; k++) {
+    const t = TAU * k / n;
+    const r = 1 + (hash(k, sv, 911) - .5) * amount / 100 * 1.1;
+    const px = x + a * r * Math.cos(t), py = y + b * r * Math.sin(t);
+    if (k) p.lineTo(px, py); else p.moveTo(px, py);
+  }
+  p.closePath();
+}
 
 // A character set read as a density ramp is only a ramp if it is ordered by the ink
 // each glyph actually lays down, and hand-ordered sets are usually wrong: in
@@ -648,7 +690,16 @@ export function renderLayer(ctx, scene, l, view, phase, pointer, image, focus, w
       }
     }
     const wk = wake(x, y);
-    const size = (1 - (1-f)*l.range/100) * (1 + dep.swell/100 * z) * (1 + .6*wk);
+    // A life cycle: born small, swelling fast, holding, then gone. `shimmer` decides
+    // who is born when, so the field renews itself instead of breathing in unison.
+    let lv = 1;
+    if (l.field.life) {
+      const lag = l.field.shimmer ? hash(i,j,s+131) * l.field.shimmer/100 : 0;
+      const u = (((phase - lag) % 1) + 1) % 1;
+      const env = u < .16 ? u / .16 : u > .72 ? (1 - u) / .28 : 1;
+      lv = 1 - l.field.life / 100 * (1 - env);
+    }
+    const size = (1 - (1-f)*l.range/100) * (1 + dep.swell/100 * z) * (1 + .6*wk) * lv;
     const mw = (w + (k-1)*dx) * size, mh = (h + (k-1)*dy) * size;
     if (mh < .35) return;
     let t = inks.length > 1 ? tone(f,gate,x,y,i,j) + d : 0;
@@ -674,9 +725,20 @@ export function renderLayer(ctx, scene, l, view, phase, pointer, image, focus, w
       // The glyph is drawn at random from the set by default, so a field only decides
       // which cells appear. With shade on, the field picks the glyph as well: dense
       // marks where it is bright and sparse where it is dark, so the picture reads
-      // through character density instead of through colour alone.
-      const pick = mk.shade ? Math.max(0, Math.min(.9999, t)) : hash(i,j,s+34);
-      const args = [chars[Math.floor(pick*chars.length)],x,y,Math.max(1,Math.round(mh)),mw,n,a];
+      // through character density instead of through colour alone. With arrow on, the
+      // set is a ring of directions and the field's slope picks the heading.
+      let g;
+      if (mk.arrow) {
+        const e = Math.max(1, Math.min(dx, dy) / 2);
+        const gx = field(l,c,s,x+e,y,i,j,phase,image) - field(l,c,s,x-e,y,i,j,phase,image);
+        const gy = field(l,c,s,x,y+e,i,j,phase,image) - field(l,c,s,x,y-e,i,j,phase,image);
+        const n = chars.length;
+        g = chars[(((Math.round(Math.atan2(gy, gx) / (TAU / n)) % n) + n) % n)];
+      } else {
+        const pick = mk.shade ? Math.max(0, Math.min(.9999, t)) : hash(i,j,s+34);
+        g = chars[Math.floor(pick*chars.length)];
+      }
+      const args = [g,x,y,Math.max(1,Math.round(mh)),mw,n,a];
       if (l.union) texts.push(args);
       else paintGlyph(...args);
       return;
@@ -695,14 +757,19 @@ export function renderLayer(ctx, scene, l, view, phase, pointer, image, focus, w
   // Every lattice funnels through here: zone, density, pointer and the breathing gate.
   function visit(x,y,i,j,k,axis) {
     const b = boost(x,y), u = x/c.width, v = y/c.height;
-    const inside = inBounds(l.bounds,u,v) && contains(l.zone,u,v,s);
+    // One margin for both the rectangle and the zone, so a soft edge thins either.
+    const m = Math.min(Math.min(u-l.bounds[0], l.bounds[2]-u, v-l.bounds[1], l.bounds[3]-v), margin(l.zone,u,v,s));
+    const inside = m > 0;
     if (!inside && !b) return;
-    if (hash(i,j,s+1) >= (density+(1-density)*b) * (inside ? 1 : b)) return;
+    // A soft edge does not stop the region, it lets it thin out toward its border.
+    const fade = lat.soft && inside ? clamp(m * 100 / lat.soft) : 1;
+    if (hash(i,j,s+1) >= (density+(1-density)*b) * (inside ? fade : b)) return;
     const gate = threshold(l, phase, l.field.shimmer ? hash(i,j,s+131) * l.field.shimmer/100 : 0);
     add(x,y,i,j,l.mode === 'image' ? gate : gate*(1-.65*b),k,axis);
   }
   function place(i,j) {
     let x = i*dx + l.x + (lat.offset && (j & 1) ? dx * lat.offset : 0), y = j*dy + l.y;
+    if (lat.skew) x += (y - c.height/2) * lat.skew/100 * .4;
     if (lat.jitter) {
       x += (hash(i,j,s+211) - .5) * dx * lat.jitter/100;
       y += (hash(i,j,s+307) - .5) * dy * lat.jitter/100;
@@ -713,6 +780,19 @@ export function renderLayer(ctx, scene, l, view, phase, pointer, image, focus, w
       const k = lat.wander/100, u = i * .37 + phase * .9, v = j * .37 - phase * .7;
       x += (noise(u, v, s+401) - .5) * dx * k;
       y += (noise(u + 19.3, v + 7.1, s+409) - .5) * dy * k;
+    }
+    if (lat.stream) {
+      // The field becomes a current. Each mark is carried along its slope and then
+      // set back down, on its own beat, so the lattice stays a lattice and still flows.
+      const e = Math.max(1, Math.min(dx, dy) / 2);
+      const gx = field(l,c,s,x+e,y,i,j,phase,image) - field(l,c,s,x-e,y,i,j,phase,image);
+      const gy = field(l,c,s,x,y+e,i,j,phase,image) - field(l,c,s,x,y-e,i,j,phase,image);
+      const len = Math.hypot(gx, gy);
+      if (len > 1e-6) {
+        const u = (((phase + hash(i,j,s+503)) % 1) + 1) % 1;
+        const k = (u - .5) * 1.7 * lat.stream / 100;
+        x += gx/len * dx * k; y += gy/len * dy * k;
+      }
     }
     return [x, y];
   }

@@ -38,9 +38,16 @@
   一次疏忽就等于把私人信息发布到网上。真正接数据时，脱敏要在送进模型之前完成，
   不能只靠提示词约束。
 - 提示词里提到的 `Riso sun`、`Truchet maze`、`Bauhaus blocks`、`Flow reeds`、`Polar orbit`、
-  `Aura drift`、`Contour plates`、`Shaded glyphs`、`Overprint`
+  `Aura drift`、`Contour plates`、`Shaded glyphs`、`Overprint`、`Sixfold`、`Lit relief`、
+  `Wandering lattice`、`Tide`、`Ephemeris`、`Wind vane`、`Bramble`、`Laid paper`
   对应 [`../../presets/`](../../presets/) 里的同名文件，可以作为「结构统一」的参考。
   照抄外观没有意义，学的是它们如何用少量图层撑住整幅画。
 - `canvas.grain` 与 `ink.grain` 是两件事：前者是整张纸的纹理，后者只咬进某一层的墨。
   用了 `mark.shade` 的图层，字符集会被按实测墨量重排——所以按语义选的字符集
   （箭头、制表符、半角假名）不能开 `shade`。
+- **字符集只能选一种读法**：`mark.shade` 把 `chars` 当重量（按实测墨量重排），
+  `mark.arrow` 把它当一圈方向（按场的坡向选）。两个同时开会被校验拒掉。
+- **场景级的东西省略即不生效**：`light` 省略就是 `null`，一盏灯都不点；`canvas.grain` /
+  `fibre` / `scanline`、`motion.ease` / `stagger`、`interaction.trail` 默认都是 0。
+  所以提示词里才会写「别给一幅已经画完的画开灯」。
+- `melt` 是底不是面：`wash.melt > 0` 的图层不能带任何 `depth` 后果，也不能带逐层 `ink.grain`。

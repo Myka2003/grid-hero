@@ -80,10 +80,10 @@ test('frame pacing carries remainder, preserves 6 fps speed, and resets after pa
 
 test('the four optional dimensions default to the original look', () => {
   const [l] = normalizeScene(minimal()).layers;
-  assert.deepEqual(l.field, {angle: 0, stretch: 1, center: [.5, .5], warp: 0, pulse: 0, shimmer: 0, with: null,
+  assert.deepEqual(l.field, {angle: 0, stretch: 1, center: [.5, .5], warp: 0, pulse: 0, shimmer: 0, life: 0, with: null,
     fold: {count: 1, angle: 0}});
-  assert.deepEqual(l.lattice, {offset: 0, jitter: 0, merge: 0, polar: false, wander: 0});
-  assert.deepEqual(l.mark, {turn: 0, scatter: 0, flow: false, shade: false});
+  assert.deepEqual(l.lattice, {offset: 0, jitter: 0, merge: 0, polar: false, wander: 0, stream: 0, skew: 0, soft: 0});
+  assert.deepEqual(l.mark, {turn: 0, scatter: 0, flow: false, shade: false, arrow: false, rough: 0});
   assert.deepEqual(l.ink, {colors: [], by: 'field', dither: 0, offset: [0, 0], glow: 0, grain: 0, steps: 0, shift: 0,
     wash: {melt: 0, split: 0, band: 0}});
   assert.equal(l.blend, 'normal');
@@ -92,7 +92,7 @@ test('the four optional dimensions default to the original look', () => {
 test('a scene with no light has none, and every new default is inert', () => {
   const s = normalizeScene(minimal());
   assert.equal(s.light, null, 'omitting light must not light anything');
-  assert.deepEqual([s.canvas.scanline, s.motion.ease, s.motion.stagger, s.interaction.trail], [0, 0, 0, 0]);
+  assert.deepEqual([s.canvas.scanline, s.canvas.fibre, s.motion.ease, s.motion.stagger, s.interaction.trail], [0, 0, 0, 0, 0]);
 });
 
 test('nested dimensions validate strictly and name the offending path', () => {
@@ -109,6 +109,32 @@ test('nested dimensions validate strictly and name the offending path', () => {
     [{mark: {flow: 1}}, /mark\.flow/], [{ink: {colors: Array(7).fill('#000000')}}, /ink\.colors/],
     [{ink: {by: 'hue'}}, /ink\.by/], [{ink: {offset: [0]}}, /ink\.offset/], [{field: null}, /field/],
   ]) assert.throws(() => normalizeScene(minimal(bad)), where);
+});
+
+test('a character set is weight or direction, never both, and direction needs more than one', () => {
+  // Two modes claiming the same string would have to agree on what a glyph means, and
+  // they cannot: weight sorts by measured ink, direction reads the set as a ring.
+  assert.throws(() => normalizeScene(minimal({shape: 'ascii', chars: '>\\v/<\\^/', mark: {shade: true, arrow: true}})),
+    /either weight \(shade\) or direction \(arrow\)/);
+  assert.throws(() => normalizeScene(minimal({shape: 'ascii', chars: '>', mark: {arrow: true}})),
+    /at least two characters/);
+  assert.doesNotThrow(() => normalizeScene(minimal({shape: 'ascii', chars: '>\\v/<\\^/', mark: {arrow: true}})));
+  // A ring may be any size: four characters is four directions, not a broken eight.
+  assert.doesNotThrow(() => normalizeScene(minimal({shape: 'ascii', chars: '>v<^', mark: {arrow: true}})));
+});
+
+test('life, stream, skew, soft, rough and fibre accept their range and refuse beyond it', () => {
+  const l = normalizeScene(minimal({field: {life: 70}, lattice: {stream: 60, skew: 40, soft: 50}, mark: {rough: 80}})).layers[0];
+  assert.deepEqual([l.field.life, l.lattice.stream, l.lattice.skew, l.lattice.soft, l.mark.rough], [70, 60, 40, 50, 80]);
+  assert.equal(normalizeScene({version: 1, canvas: {fibre: 60}, layers: [{}]}).canvas.fibre, 60);
+  for (const [bad, where] of [
+    [{field: {life: 101}}, /field\.life/],
+    [{lattice: {stream: 101}}, /lattice\.stream/],
+    [{lattice: {skew: 101}}, /lattice\.skew/],
+    [{lattice: {soft: 101}}, /lattice\.soft/],
+    [{mark: {rough: 101}}, /mark\.rough/],
+  ]) assert.throws(() => normalizeScene(minimal(bad)), where);
+  assert.throws(() => normalizeScene({version: 1, canvas: {fibre: 101}, layers: [{}]}), /canvas\.fibre/);
 });
 
 test('melting refuses the two things that need edges, instead of drawing mush', () => {
