@@ -236,5 +236,12 @@
     "name": "Aura drift",
     "layers": 1,
     "size": "1280x384"
+  },
+  {
+    "slug": "shaded-glyphs",
+    "title": "字符明暗",
+    "name": "Shaded glyphs",
+    "layers": 2,
+    "size": "1280x384"
   }
 ]

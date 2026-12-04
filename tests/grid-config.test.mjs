@@ -82,7 +82,7 @@ test('the four optional dimensions default to the original look', () => {
   const [l] = normalizeScene(minimal()).layers;
   assert.deepEqual(l.field, {angle: 0, stretch: 1, center: [.5, .5], warp: 0, pulse: 0, shimmer: 0, with: null});
   assert.deepEqual(l.lattice, {offset: 0, jitter: 0, merge: 0, polar: false});
-  assert.deepEqual(l.mark, {turn: 0, scatter: 0, flow: false});
+  assert.deepEqual(l.mark, {turn: 0, scatter: 0, flow: false, shade: false});
   assert.deepEqual(l.ink, {colors: [], by: 'field', dither: 0, offset: [0, 0], glow: 0, grain: 0, steps: 0,
     wash: {melt: 0, split: 0, band: 0}});
   assert.equal(l.blend, 'normal');

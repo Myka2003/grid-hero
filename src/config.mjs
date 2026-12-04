@@ -59,7 +59,7 @@ const parts = {
     offset: [0, num(0, 1)], jitter: [0, num(0, 100)], merge: [0, num(0, 100)], polar: [false, bool],
   },
   // How each mark turns: a fixed angle, a random spread, or along the field.
-  mark: {turn: [0, num(-360, 360)], scatter: [0, num(0, 360)], flow: [false, bool]},
+  mark: {turn: [0, num(-360, 360)], scatter: [0, num(0, 360)], flow: [false, bool], shade: [false, bool]},
   // How marks take colour and meet the paper.
   ink: {
     colors: [[], palette], by: ['field', oneOf(INKS)], dither: [0, num(0, 100)],

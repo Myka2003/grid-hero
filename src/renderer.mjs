@@ -546,7 +546,12 @@ export function renderLayer(ctx, scene, l, view, phase, pointer, image, focus) {
       walls.push(wall);
     }
     if (glyph) {
-      const args = [chars[Math.floor(hash(i,j,s+34)*chars.length)],x,y,Math.max(1,Math.round(mh)),mw,n,a];
+      // The glyph is drawn at random from the set by default, so a field only decides
+      // which cells appear. With shade on, the field picks the glyph as well: dense
+      // marks where it is bright and sparse where it is dark, so the picture reads
+      // through character density instead of through colour alone.
+      const pick = mk.shade ? Math.max(0, Math.min(.9999, t)) : hash(i,j,s+34);
+      const args = [chars[Math.floor(pick*chars.length)],x,y,Math.max(1,Math.round(mh)),mw,n,a];
       if (l.union) texts.push(args);
       else paintGlyph(...args);
       return;
