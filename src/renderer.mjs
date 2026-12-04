@@ -397,6 +397,10 @@ function chromatic(ctx, px) {
     tg.globalCompositeOperation = 'multiply';
     tg.fillStyle = color;
     tg.fillRect(0, 0, w, h);
+    // multiply paints the whole frame, transparent parts included, so a sparse
+    // layer would turn into a solid block. Keep only what the copy actually drew.
+    tg.globalCompositeOperation = 'destination-in';
+    tg.drawImage(copy, 0, 0);
     ctx.drawImage(tint, dx, 0);
   }
   ctx.globalCompositeOperation = 'source-over';

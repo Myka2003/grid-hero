@@ -82,6 +82,43 @@ try {
   await sleep(450);
   assert.equal(await signature(), hidden, 'offscreen hero must stop rendering');
 
+  // A sparse layer with `split` must not turn its transparent ground into a solid
+  // block. The channel pass paints the whole frame and then has to give the empty
+  // parts back; without that step every scene with gaps washes out to white.
+  await browser.reducedMotion(false);
+  await browser.viewport(1440, 420, false);
+  await send('Fetch.enable', {patterns: [{urlPattern: '*/scene.json'}]});
+  const sparse = {
+    version: 1, seed: 5,
+    canvas: {width: 640, height: 200, background: '#102030', maxDpr: 1},
+    motion: {autoplay: false, fps: 24, timeScale: 0},
+    label: {show: false},
+    layers: [{shape: 'dot', mode: 'smooth', fill: '#ff8800', size: 6, gap: 60,
+      density: 100, cut: 0, ink: {colors: ['#ff8800'], by: 'field',
+        wash: {melt: 0, split: 3, band: 0}}}],
+  };
+  hooks.request.push(params => {
+    void send('Fetch.fulfillRequest', {
+      requestId: params.requestId,
+      responseCode: 200,
+      responseHeaders: [{name: 'content-type', value: 'application/json'}],
+      body: Buffer.from(JSON.stringify(sparse)).toString('base64'),
+    });
+  });
+  const sparseURL = new URL(home); sparseURL.searchParams.set('check', 'sparse-split');
+  await browser.navigate(sparseURL);
+  await waitFor(async () => await evaluate(`!!document.getElementById('grid')`), 'sparse page');
+  await sleep(700);
+  const painted = await evaluate(`(() => {
+    const c = document.getElementById('grid');
+    const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+    let n = 0;
+    for (let i = 0; i < d.length; i += 4) if (d[i+3] > 0) n++;
+    return n / (d.length / 4);
+  })()`);
+  assert.ok(painted < 0.5, `split must not paint the whole layer (painted ${painted.toFixed(2)})`);
+  hooks.request.length = 0;   // the invalid-scene check below needs its own answer
+
   // Invalid configuration: the module must log the field and leave the canvas blank.
   await browser.reducedMotion(false);
   await browser.viewport(1440, 420, false);
@@ -105,13 +142,18 @@ try {
   await waitFor(() => logged, 'invalid configuration rejection logged');
   assert.equal(await evaluate(`document.getElementById('label').hidden`), true,
     'invalid scene must not leave a stale label');
-  assert.ok(await evaluate(`document.body.textContent.trim() === ''`), 'invalid scene leaves no text');
+  // The picker is offered from the failure path on purpose, so the body is not empty;
+  // what must stay empty is the label the broken scene would have filled in.
+  assert.equal(await evaluate(`document.getElementById('title').textContent`), '',
+    'invalid scene must not leave a title');
+  assert.equal(await evaluate(`document.getElementById('caption').textContent`), '',
+    'invalid scene must not leave a caption');
   const unexpected = errors.filter(line => !line.startsWith('Grid configuration: scene.version:'));
   assert.deepEqual(unexpected, []);
 
   console.log(`PASS: desktop ${Math.round(desktop.width)}×${Math.round(desktop.height)}, ` +
     `mobile ${Math.round(mobile.width)}×${Math.round(mobile.height)}, ` +
-    'autoplay, pause holds, reduced motion static, manual play, offscreen stop, invalid scene fallback');
+    'autoplay, pause holds, reduced motion static, manual play, offscreen stop, sparse split stays clear, invalid scene fallback');
 } finally {
   await browser.close();
   await server?.close();

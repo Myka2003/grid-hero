@@ -1,5 +1,5 @@
-import {normalizeScene, presetFromSearch} from './config.mjs?v=11';
-import {BLENDS, animated, backingSize, focusPoint, hasDepth, makeSchedule, renderLayer, viewport} from './renderer.mjs?v=11';
+import {normalizeScene, presetFromSearch} from './config.mjs?v=12';
+import {BLENDS, animated, backingSize, focusPoint, hasDepth, makeSchedule, renderLayer, viewport} from './renderer.mjs?v=12';
 
 const canvas = document.getElementById('grid');
 const button = document.getElementById('motion');
