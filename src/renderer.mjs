@@ -422,6 +422,36 @@ function chromatic(ctx, px) {
 
 function inBounds([x0, y0, x1, y1], u, v) { return u >= x0 && u <= x1 && v >= y0 && v <= y1; }
 
+// A character set read as a density ramp is only a ramp if it is ordered by the ink
+// each glyph actually lays down, and hand-ordered sets are usually wrong: in
+// `@%#*+=-:.` the colon carries more than the hyphen, and `·∘∙●◉◎` is out of order
+// almost throughout. Measuring costs a handful of small reads once per set.
+const inkCache = new Map(), orderCache = new Map();
+let inkCanvas;
+function inkOf(ch) {
+  if (inkCache.has(ch)) return inkCache.get(ch);
+  const S = 48;
+  if (!inkCanvas) { inkCanvas = document.createElement('canvas'); inkCanvas.width = inkCanvas.height = S; }
+  const g = inkCanvas.getContext('2d', {willReadFrequently: true});
+  g.clearRect(0, 0, S, S);
+  g.font = `700 ${S}px GridMono, ui-monospace, monospace`;
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.fillStyle = '#fff';
+  g.fillText(ch, S/2, S/2);
+  const d = g.getImageData(0, 0, S, S).data;
+  let n = 0;
+  for (let i = 3; i < d.length; i += 4) if (d[i] > 127) n++;
+  inkCache.set(ch, n);
+  return n;
+}
+
+function rampOrder(chars) {
+  const key = chars.join('');
+  if (!orderCache.has(key)) orderCache.set(key, [...chars].sort((a, b) => inkOf(a) - inkOf(b)));
+  return orderCache.get(key);
+}
+
 export function renderLayer(ctx, scene, l, view, phase, pointer, image, focus) {
   const c = scene.canvas;
   ctx.setTransform(1,0,0,1,0,0);
@@ -436,7 +466,10 @@ export function renderLayer(ctx, scene, l, view, phase, pointer, image, focus) {
   const s = scene.seed + l.salt;
   const {lattice:lat, mark:mk, ink} = l;
   const glyph = l.shape === 'ascii' || l.shape === 'binary';
-  const chars = glyph ? Array.from(l.shape === 'binary' ? '01' : l.chars) : [];
+  const set = glyph ? Array.from(l.shape === 'binary' ? '01' : l.chars) : [];
+  // Shading asks for a density ramp, and a set is only a ramp if it is ordered by
+  // how much ink each glyph really lays down. A set left to shade is measured.
+  const chars = glyph && mk.shade ? rampOrder(set) : set;
   const density = l.density/100;
   const inks = rampFrom(ink.colors.length ? ink.colors : [l.fill], ink.steps);
   const wash = ink.wash;
