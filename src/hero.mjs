@@ -1,5 +1,5 @@
 import {normalizeScene, presetFromSearch} from './config.mjs?v=13';
-import {BLENDS, animated, backingSize, focusPoint, grainPass, hasDepth, makeSchedule, renderLayer, viewport} from './renderer.mjs?v=13';
+import {BLENDS, animated, backingSize, focusPoint, grainPass, hasDepth, layerScale, makeSchedule, renderLayer, viewport} from './renderer.mjs?v=13';
 
 const canvas = document.getElementById('grid');
 const button = document.getElementById('motion');
@@ -66,13 +66,15 @@ function mount(scene) {
     for (const item of layers) {
       const {l, buf} = item;
       if (item.dirty) {
-        renderLayer(item.context, scene, l, view, l.phase + (item.moving ? elapsed*l.speed : 0), pointer, item.image, focus);
+        renderLayer(item.context, scene, l, item.view, l.phase + (item.moving ? elapsed*l.speed : 0), pointer, item.image, focus);
         item.dirty = false;
       }
       // Blends act on the layers below, never on the CSS background, so a mask has something to hold.
       context.globalAlpha = l.opacity;
       context.globalCompositeOperation = BLENDS[l.blend];
-      context.drawImage(buf,0,0);
+      context.imageSmoothingEnabled = true;
+      context.imageSmoothingQuality = 'high';
+      context.drawImage(buf,0,0,canvas.width,canvas.height);
     }
     context.globalAlpha = 1;
     context.globalCompositeOperation = 'source-over';
@@ -99,7 +101,14 @@ function mount(scene) {
     canvas.height = height;
     view = viewport(scene.canvas,width,height);
     pointer = null;
-    for (const item of layers) { item.buf.width=width; item.buf.height=height; item.dirty=true; }
+    for (const item of layers) {
+      // A melted layer gets a buffer the size of its melt, not the size of the screen.
+      const k = layerScale(item.l);
+      item.buf.width = Math.max(1, Math.round(width * k));
+      item.buf.height = Math.max(1, Math.round(height * k));
+      item.view = viewport(scene.canvas, item.buf.width, item.buf.height);
+      item.dirty = true;
+    }
     if (!document.hidden && intersecting) paint();
     queue();
   }

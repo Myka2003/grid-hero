@@ -229,5 +229,12 @@
     "name": "Plate drift",
     "layers": 2,
     "size": "1280x384"
+  },
+  {
+    "slug": "aura-drift",
+    "title": "极光弥散",
+    "name": "Aura drift",
+    "layers": 1,
+    "size": "1280x384"
   }
 ]

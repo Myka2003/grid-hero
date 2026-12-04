@@ -367,20 +367,20 @@ export function meltScale(melt) {
   return Math.pow(2, -(melt / 25));
 }
 
+// A melted layer is smooth by definition, so painting it at full size and then
+// shrinking it throws away the whole full-size pass. The buffer is allocated
+// small instead and the composite stretches it back: same picture, a fraction of
+// the pixels.
+export function layerScale(l) {
+  const melt = l.ink?.wash?.melt ?? 0;
+  return melt ? meltScale(melt) : 1;
+}
+
 // Fewer tonal steps than the ramp holds turns a continuous wash into flat plates
 // with dithered edges, the way a screen separates a photograph into inks.
 export function quantise(t, band) {
   if (!band) return t;
   return Math.round(t * band) / band;
-}
-
-let meltTile;
-function meltBuffer(w, h) {
-  if (!meltTile) meltTile = document.createElement('canvas');
-  if (meltTile.width !== w || meltTile.height !== h) { meltTile.width = w; meltTile.height = h; }
-  const g = meltTile.getContext('2d');
-  g.clearRect(0, 0, w, h);
-  return meltTile;
 }
 
 const washScratch = [];
@@ -657,35 +657,9 @@ export function renderLayer(ctx, scene, l, view, phase, pointer, image, focus) {
     pass('fill');
   } else if (!l.hollow && !rowOrder) pass('fill');
 
-  // The wash: hold the picture at a smaller scale and let the viewer's eye put it
-  // back together. Cheaper than painting every pixel, and it dissolves the marks
-  // into one surface instead of leaving them as beads. Because the scale is a whole
-  // step rather than a blur radius, the edges stay honest: low melt is a light haze,
-  // high melt is a stain.
-  if (washActive(wash) && wash.melt) {
-    const scale = meltScale(wash.melt);
-    const mw = Math.max(1, Math.round(ctx.canvas.width * scale));
-    const mh = Math.max(1, Math.round(ctx.canvas.height * scale));
-    // Where the melt is partial, the small copy is laid over the sharp one so the
-    // marks only lose their edges where the two disagree.
-    if (scale > 0.98) {
-      // nothing to gain from resampling at full size
-    } else {
-      const buf = meltBuffer(mw, mh);
-      const bg = buf.getContext('2d');
-      bg.clearRect(0, 0, mw, mh);
-      bg.drawImage(ctx.canvas, 0, 0, mw, mh);
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
-      ctx.imageSmoothingEnabled = true;
-      ctx.imageSmoothingQuality = 'high';
-      ctx.globalAlpha = 1;
-      ctx.drawImage(buf, 0, 0, ctx.canvas.width, ctx.canvas.height);
-    }
-  }
-
-  // Channels that no longer line up read as a press out of register.
-  if (wash.split) chromatic(ctx, wash.split);
+  // Channels that no longer line up read as a press out of register. The offset is
+  // in buffer pixels, so it has to shrink with the buffer to land the same distance out.
+  if (wash.split) chromatic(ctx, wash.split * layerScale(l));
   // Grain bites into the ink only, as if the paper showed through; empty cells stay clean.
   if (ink.grain) {
     ctx.shadowBlur = 0;
