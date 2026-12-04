@@ -269,7 +269,7 @@
     "slug": "sixfold",
     "title": "六重对称",
     "name": "Sixfold",
-    "layers": 1,
+    "layers": 3,
     "size": "1280x384"
   },
   {
@@ -283,7 +283,7 @@
     "slug": "wandering-lattice",
     "title": "浮游格位",
     "name": "Wandering lattice",
-    "layers": 1,
+    "layers": 2,
     "size": "1280x384"
   },
   {
@@ -297,7 +297,7 @@
     "slug": "ephemeris",
     "title": "生灭",
     "name": "Ephemeris",
-    "layers": 1,
+    "layers": 2,
     "size": "1280x384"
   },
   {
@@ -311,14 +311,14 @@
     "slug": "bramble",
     "title": "毛边",
     "name": "Bramble",
-    "layers": 1,
+    "layers": 2,
     "size": "1280x384"
   },
   {
     "slug": "laid-paper",
     "title": "帘纹纸",
     "name": "Laid paper",
-    "layers": 1,
+    "layers": 2,
     "size": "1280x384"
   }
 ]

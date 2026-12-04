@@ -16,6 +16,10 @@ test('every bundled preset validates and index lists them all', async () => {
     assert.ok(scene.canvas.width > scene.canvas.height || scene.canvas.height >= 700,
       `${entry.slug} is neither wide nor a tall poster`);
     assert.equal(scene.label.title, entry.name, `${entry.slug} subtitle differs from index`);
+    // The menu shows these, so a preset rebuilt with more layers must update its entry.
+    // Editing a preset file alone left five of them claiming one layer while drawing two.
+    assert.equal(entry.layers, scene.layers.length, `${entry.slug} layer count differs from index`);
+    assert.equal(entry.size, `${scene.canvas.width}x${scene.canvas.height}`, `${entry.slug} size differs from index`);
   }
 });
 
