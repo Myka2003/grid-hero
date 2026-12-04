@@ -197,6 +197,33 @@ test('direction and warp reshape a field; warp also lets a still field drift', (
   assert.equal(animated({...l, mode: 'ripple'}), true);
 });
 
+test('a layer that only drifts, flows, lives or slides still repaints', () => {
+  // All four change on the phase clock alone. A layer that uses only one of them gates
+  // nothing and sizes nothing, so it used to be judged static and frozen mid-motion —
+  // the feature was there and invisible. Found by a preset reading 0 fps.
+  // `linear` without warp is the one field that genuinely holds still.
+  const [l] = normalizeScene(minimal({mode: 'linear', speed: .3})).layers;
+  assert.equal(animated(l), false, 'a bare still layer must stay static');
+  assert.equal(animated({...l, lattice: {...l.lattice, wander: 60}}), true);
+  assert.equal(animated({...l, lattice: {...l.lattice, stream: 60}}), true);
+  assert.equal(animated({...l, field: {...l.field, life: 80}}), true);
+  assert.equal(animated({...l, ink: {...l.ink, shift: 50}}), true);
+  // Skew, soft and rough are fixed per frame, so they must not buy a repaint.
+  assert.equal(animated({...l, lattice: {...l.lattice, skew: 50, soft: 50}}), false);
+  assert.equal(animated({...l, mark: {...l.mark, rough: 70}}), false);
+});
+
+test('a moving field repaints even when it is spent only on colour or on glyph choice', () => {
+  // colour or on which glyph is drawn, but neither counted as a reason to repaint.
+  const [l] = normalizeScene(minimal({mode: 'ripple', cut: 0, range: 0})).layers;
+  assert.equal(animated(l), false, 'ripple with no cut, range or colours paints one thing');
+  assert.equal(animated({...l, ink: {...l.ink, colors: ['#112233', '#445566']}}), true);
+  assert.equal(animated({...l, mark: {...l.mark, arrow: true}}), true);
+  assert.equal(animated({...l, mark: {...l.mark, flow: true}}), true);
+  // A set with no colours falls back to fill, so by: field has nothing to vary.
+  assert.equal(animated({...l, ink: {...l.ink, colors: [], by: 'field'}}), false);
+});
+
 test('pulse breathes on the shared phase clock and shimmer staggers it per cell', () => {
   const [l] = normalizeScene(minimal({cut: 50})).layers;
   assert.equal(threshold(l, .25), .5);

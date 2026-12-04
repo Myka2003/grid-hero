@@ -1,64 +1,58 @@
 {
   "version": 1,
-  "seed": 6103,
+  "seed": 7741,
   "canvas": {
     "width": 1280,
     "height": 384,
-    "background": "#141414",
+    "background": "#0b0b0b",
     "fit": "cover",
     "maxDpr": 1.5,
-    "grain": 26
+    "grain": 16
   },
   "motion": {
     "autoplay": true,
-    "fps": 30,
-    "timeScale": 0.5
+    "fps": 24,
+    "timeScale": 1
   },
   "label": {
     "show": true,
     "title": "Ephemeris",
     "caption": "生灭",
-    "color": "#f1ecdc",
+    "color": "#e8e0d0",
     "showMotionToggle": true
   },
   "layers": [
     {
       "shape": "dot",
-      "mode": "radial",
-      "fill": "#141414",
-      "size": 20,
-      "gap": -8,
-      "density": 100,
+      "mode": "smooth",
+      "size": 9,
+      "gap": 6,
+      "density": 55,
       "cut": 0,
-      "range": 40,
-      "scale": 220,
-      "speed": 0.25,
-      "zone": "orbit",
+      "range": 0,
+      "scale": 150,
+      "speed": 0.35,
+      "fill": "#e8e0d0",
       "field": {
-        "center": [
-          0.36,
-          0.64
-        ],
-        "warp": 60,
-        "stretch": 3.2,
-        "angle": -18,
-        "life": 80,
-        "shimmer": 90
-      },
-      "lattice": {
-        "soft": 60
-      },
-      "mark": {},
-      "ink": {
-        "colors": [
-          "#141414",
-          "#1a8a3c",
-          "#ec6a4d",
-          "#7a5af0",
-          "#5fe0f0"
-        ],
-        "by": "field",
-        "steps": 48
+        "life": 92,
+        "shimmer": 100
+      }
+    },
+    {
+      "shape": "dot",
+      "mode": "smooth",
+      "size": 5,
+      "gap": 14,
+      "density": 22,
+      "cut": 0,
+      "range": 0,
+      "scale": 110,
+      "speed": 0.5,
+      "salt": 912,
+      "fill": "#e0563a",
+      "field": {
+        "life": 92,
+        "shimmer": 100
       }
     }
   ]

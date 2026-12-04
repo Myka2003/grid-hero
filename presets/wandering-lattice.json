@@ -1,60 +1,62 @@
 {
   "version": 1,
-  "seed": 6103,
+  "seed": 5930,
   "canvas": {
     "width": 1280,
     "height": 384,
-    "background": "#141414",
+    "background": "#ebe6da",
     "fit": "cover",
     "maxDpr": 1.5,
     "grain": 26
   },
   "motion": {
     "autoplay": true,
-    "fps": 30,
-    "timeScale": 0.6
+    "fps": 24,
+    "timeScale": 1
   },
   "label": {
     "show": true,
     "title": "Wandering lattice",
     "caption": "浮游格位",
-    "color": "#f1ecdc",
+    "color": "#1f3a5f",
     "showMotionToggle": true
   },
   "layers": [
     {
       "shape": "dot",
-      "mode": "radial",
-      "fill": "#141414",
-      "size": 18,
-      "gap": -6,
+      "mode": "blobs",
+      "size": 14,
+      "gap": 9,
+      "cut": 24,
       "density": 100,
-      "cut": 0,
-      "range": 50,
-      "scale": 240,
+      "range": 32,
+      "scale": 230,
       "speed": 0.3,
+      "fill": "#1f3a5f",
       "field": {
-        "center": [
-          0.4,
-          0.6
-        ],
-        "warp": 55,
-        "stretch": 2.6,
-        "angle": -16
+        "warp": 22
       },
       "lattice": {
-        "wander": 60
+        "wander": 65
+      }
+    },
+    {
+      "shape": "dot",
+      "mode": "blobs",
+      "size": 9,
+      "gap": 16,
+      "cut": 62,
+      "density": 100,
+      "range": 0,
+      "scale": 230,
+      "speed": 0.3,
+      "salt": 404,
+      "fill": "#d8452c",
+      "field": {
+        "warp": 22
       },
-      "ink": {
-        "colors": [
-          "#141414",
-          "#1a8a3c",
-          "#ec6a4d",
-          "#7a5af0",
-          "#5fe0f0"
-        ],
-        "by": "field",
-        "steps": 48
+      "lattice": {
+        "wander": 65
       }
     }
   ]

@@ -1,61 +1,81 @@
 {
   "version": 1,
-  "seed": 6103,
+  "seed": 3120,
   "canvas": {
     "width": 1280,
     "height": 384,
-    "background": "#141414",
+    "background": "#e8e4de",
     "fit": "cover",
     "maxDpr": 1.5,
-    "grain": 30
+    "grain": 22
   },
   "motion": {
     "autoplay": true,
-    "fps": 30,
-    "timeScale": 0.5
+    "fps": 24,
+    "timeScale": 0.8
   },
   "label": {
     "show": true,
     "title": "Sixfold",
     "caption": "六重对称",
-    "color": "#f1ecdc",
+    "color": "#1c1c1c",
     "showMotionToggle": true
   },
   "layers": [
     {
-      "shape": "dot",
+      "shape": "rectangle",
       "mode": "blobs",
-      "fill": "#141414",
-      "size": 20,
-      "gap": -8,
+      "size": 14,
+      "gap": 2,
+      "cut": 16,
       "density": 100,
-      "cut": 0,
-      "range": 40,
+      "range": 0,
       "scale": 300,
-      "speed": 0.25,
+      "speed": 0.3,
+      "salt": 77,
+      "fill": "#1c1c1c",
       "field": {
-        "center": [
-          0.5,
-          0.5
-        ],
-        "warp": 30,
         "fold": {
           "count": 6,
           "angle": 0
         }
-      },
-      "ink": {
-        "colors": [
-          "#141414",
-          "#1a8a3c",
-          "#ec6a4d",
-          "#7a5af0",
-          "#5fe0f0"
-        ],
-        "by": "field",
-        "steps": 48,
-        "wash": {
-          "melt": 60
+      }
+    },
+    {
+      "shape": "rectangle",
+      "mode": "blobs",
+      "size": 14,
+      "gap": 2,
+      "cut": 48,
+      "density": 100,
+      "range": 0,
+      "scale": 300,
+      "speed": 0.3,
+      "salt": 77,
+      "fill": "#d8452c",
+      "field": {
+        "fold": {
+          "count": 6,
+          "angle": 0
+        }
+      }
+    },
+    {
+      "shape": "rectangle",
+      "mode": "blobs",
+      "size": 14,
+      "gap": 2,
+      "cut": 72,
+      "density": 100,
+      "range": 0,
+      "scale": 300,
+      "speed": 0.3,
+      "salt": 77,
+      "fill": "#e9b83a",
+      "field": {
+        "fold": {
+          "count": 6,
+          "angle": 0
         }
       }
     }

@@ -293,7 +293,17 @@ export function animated(l) {
   // layer with no gate to move still has something to repaint.
   const fromField = l.depth && l.depth.from === 'field' && hasDepth(l);
   const drifts = ((l.cut > 0 || l.range > 0) && moves) || (fromField && moves);
-  return l.visible && l.speed !== 0 && l.opacity > 0 && l.density > 0 && (drifts || f.pulse > 0);
+  // A moving field is also spent on colour, on which glyph is drawn and on how a mark
+  // is turned. A layer that gates nothing and sizes nothing still repaints for those,
+  // and leaving them out froze the picture with the field visibly mid-motion.
+  const readsField = moves && ((l.ink.colors.length > 0 && l.ink.by === 'field')
+    || l.mark.shade || l.mark.arrow || l.mark.flow);
+  // Four things change on a clock of their own whatever the field is doing. A layer
+  // using only one of them has nothing else to repaint, so it has to count here or the
+  // feature is silently dead.
+  const turns = l.lattice.wander > 0 || l.lattice.stream > 0 || f.life > 0 || l.ink.shift > 0;
+  return l.visible && l.speed !== 0 && l.opacity > 0 && l.density > 0
+    && (drifts || readsField || f.pulse > 0 || turns);
 }
 
 // A layer whose marks stand out of the plane has to repaint whenever the focus moves.
