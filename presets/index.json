@@ -264,5 +264,26 @@
     "name": "Overprint",
     "layers": 2,
     "size": "1280x384"
+  },
+  {
+    "slug": "sixfold",
+    "title": "六重对称",
+    "name": "Sixfold",
+    "layers": 1,
+    "size": "1280x384"
+  },
+  {
+    "slug": "lit-relief",
+    "title": "受光起伏",
+    "name": "Lit relief",
+    "layers": 1,
+    "size": "1280x384"
+  },
+  {
+    "slug": "wandering-lattice",
+    "title": "浮游格位",
+    "name": "Wandering lattice",
+    "layers": 1,
+    "size": "1280x384"
   }
 ]

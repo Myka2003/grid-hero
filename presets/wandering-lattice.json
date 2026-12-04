@@ -1,0 +1,61 @@
+{
+  "version": 1,
+  "seed": 6103,
+  "canvas": {
+    "width": 1280,
+    "height": 384,
+    "background": "#141414",
+    "fit": "cover",
+    "maxDpr": 1.5,
+    "grain": 26
+  },
+  "motion": {
+    "autoplay": true,
+    "fps": 30,
+    "timeScale": 0.6
+  },
+  "label": {
+    "show": true,
+    "title": "Wandering lattice",
+    "caption": "浮游格位",
+    "color": "#f1ecdc",
+    "showMotionToggle": true
+  },
+  "layers": [
+    {
+      "shape": "dot",
+      "mode": "radial",
+      "fill": "#141414",
+      "size": 18,
+      "gap": -6,
+      "density": 100,
+      "cut": 0,
+      "range": 50,
+      "scale": 240,
+      "speed": 0.3,
+      "field": {
+        "center": [
+          0.4,
+          0.6
+        ],
+        "warp": 55,
+        "stretch": 2.6,
+        "angle": -16
+      },
+      "lattice": {
+        "wander": 60
+      },
+      "ink": {
+        "colors": [
+          "#141414",
+          "#1a8a3c",
+          "#ec6a4d",
+          "#7a5af0",
+          "#5fe0f0"
+        ],
+        "by": "field",
+        "steps": 48
+      }
+    }
+  ]
+}
