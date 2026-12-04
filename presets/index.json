@@ -243,5 +243,26 @@
     "name": "Shaded glyphs",
     "layers": 2,
     "size": "1280x384"
+  },
+  {
+    "slug": "contour-plates",
+    "title": "等高色阶",
+    "name": "Contour plates",
+    "layers": 1,
+    "size": "1280x384"
+  },
+  {
+    "slug": "glyph-pair",
+    "title": "双字族",
+    "name": "Glyph pair",
+    "layers": 3,
+    "size": "1280x384"
+  },
+  {
+    "slug": "overprint",
+    "title": "清晰叠印",
+    "name": "Overprint",
+    "layers": 2,
+    "size": "1280x384"
   }
 ]
