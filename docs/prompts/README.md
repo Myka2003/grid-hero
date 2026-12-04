@@ -37,6 +37,10 @@
 - **这两个提示词都要求模型知道私密细节时不要写进产出**。`scene.json` 是公开的，
   一次疏忽就等于把私人信息发布到网上。真正接数据时，脱敏要在送进模型之前完成，
   不能只靠提示词约束。
-- 提示词里提到的 `Riso sun`、`Truchet maze`、`Bauhaus blocks`、`Flow reeds`、`Polar orbit`
+- 提示词里提到的 `Riso sun`、`Truchet maze`、`Bauhaus blocks`、`Flow reeds`、`Polar orbit`、
+  `Aura drift`、`Contour plates`、`Shaded glyphs`、`Overprint`
   对应 [`../../presets/`](../../presets/) 里的同名文件，可以作为「结构统一」的参考。
   照抄外观没有意义，学的是它们如何用少量图层撑住整幅画。
+- `canvas.grain` 与 `ink.grain` 是两件事：前者是整张纸的纹理，后者只咬进某一层的墨。
+  用了 `mark.shade` 的图层，字符集会被按实测墨量重排——所以按语义选的字符集
+  （箭头、制表符、半角假名）不能开 `shade`。
