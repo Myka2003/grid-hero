@@ -24,7 +24,7 @@
   "layers": [
     {
       "shape": "dot",
-      "mode": "ripple",
+      "mode": "radial",
       "fill": "#141414",
       "size": 20,
       "gap": -8,
