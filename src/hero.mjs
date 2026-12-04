@@ -1,5 +1,5 @@
 import {normalizeScene, presetFromSearch} from './config.mjs?v=13';
-import {BLENDS, animated, backingSize, focusPoint, grainPass, hasDepth, layerScale, makeSchedule, renderLayer, viewport} from './renderer.mjs?v=13';
+import {BLENDS, animated, backingSize, falloffPass, focusPoint, grainPass, hasDepth, layerScale, makeSchedule, renderLayer, scanlinePass, viewport} from './renderer.mjs?v=13';
 
 const canvas = document.getElementById('grid');
 const button = document.getElementById('motion');
@@ -45,7 +45,10 @@ function mount(scene) {
   button.hidden = !label.showMotionToggle || !canMove;
 
   const schedule = makeSchedule(motion.fps);
-  let view, frame = 0, elapsed = 0, pointer = null, intersecting = false;
+  let view, frame = 0, clock = 0, elapsed = 0, pointer = null, intersecting = false;
+  // Where the pointer has been, each point fading. A wake needs memory; nothing else
+  // in the renderer does, so this is the one place state is kept across frames.
+  let wake = [];
   let playing = motion.autoplay && !preference.matches;
   let manual = false;
   const running = () => playing && canMove && !document.hidden && intersecting;
@@ -63,10 +66,13 @@ function mount(scene) {
   function paint() {
     context.clearRect(0,0,canvas.width,canvas.height);
     const focus = focusPoint(scene, elapsed, pointer);
-    for (const item of layers) {
+    layers.forEach((item, index) => {
       const {l, buf} = item;
       if (item.dirty) {
-        renderLayer(item.context, scene, l, item.view, l.phase + (item.moving ? elapsed*l.speed : 0), pointer, item.image, focus);
+        // Stagger puts each layer a little behind the one below it, so the scene
+        // arrives in canon rather than all at once.
+        const offset = index * motion.stagger / 100;
+        renderLayer(item.context, scene, l, item.view, l.phase + offset + (item.moving ? elapsed*l.speed : 0), pointer, item.image, focus, wake);
         item.dirty = false;
       }
       // Blends act on the layers below, never on the CSS background, so a mask has something to hold.
@@ -75,18 +81,34 @@ function mount(scene) {
       context.imageSmoothingEnabled = true;
       context.imageSmoothingQuality = 'high';
       context.drawImage(buf,0,0,canvas.width,canvas.height);
-    }
+    });
     context.globalAlpha = 1;
     context.globalCompositeOperation = 'source-over';
     grainPass(context, scene.canvas.grain);
+    scanlinePass(context, scene.canvas.scanline);
+    falloffPass(context, scene.light ? scene.light.falloff : 0);
     context.globalCompositeOperation = 'source-over';
   }
   function tick(now) {
     frame = 0;
     const dt = running() ? schedule.step(now) : null;
     if (dt !== null) {
-      elapsed += dt * motion.timeScale;
-      for (const item of layers) if (item.moving || (drifts && hasDepth(item.l))) item.dirty = true;
+      clock += dt * motion.timeScale;
+      // Ease shapes the rate, not the position: the clock runs fast then slow and
+      // never backwards, so the whole scene breathes instead of sliding.
+      const P = 8, e = motion.ease / 100;
+      elapsed = clock - e * (P / (2 * Math.PI)) * Math.cos(2 * Math.PI * clock / P);
+      // Age the wake; a point that has faded out stops costing anything.
+      if (wake.length) {
+        const k = Math.exp(-dt * 2.4);
+        for (const p of wake) p.life *= k;
+        wake = wake.filter(p => p.life > .04);
+      }
+      if (pointer && scene.interaction.trail > 0) {
+        wake.push({x: pointer.x, y: pointer.y, life: 1});
+        if (wake.length > 14) wake.shift();
+      }
+      for (const item of layers) if (item.moving || (drifts && hasDepth(item.l)) || wake.length) item.dirty = true;
     }
     if (layers.some(l => l.dirty)) paint();
     queue();
@@ -101,6 +123,7 @@ function mount(scene) {
     canvas.height = height;
     view = viewport(scene.canvas,width,height);
     pointer = null;
+    wake = [];
     for (const item of layers) {
       // A melted layer gets a buffer the size of its melt, not the size of the screen.
       const k = layerScale(item.l);

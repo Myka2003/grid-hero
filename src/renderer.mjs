@@ -92,6 +92,24 @@ export function depthAt(dep, c, x, y, f, focus) {
 }
 
 // One intensity source. Geometric modes are exact; `warp` is how they become organic.
+// Fold the coordinates into one wedge, so a field repeats around the pivot. Done
+// before anything else reads them, the symmetry is inherited by every mark, colour
+// and glyph rather than applied to the finished picture.
+function foldPoint(f, canvas, x, y) {
+  const n = f.fold?.count ?? 1;
+  if (n < 2) return [x, y];
+  const cx = f.center[0] * canvas.width, cy = f.center[1] * canvas.height;
+  const a = -(f.fold.angle || 0) * RAD, c = Math.cos(a), s = Math.sin(a);
+  const px = x - cx, py = y - cy;
+  const rx = px * c - py * s, ry = px * s + py * c;
+  const sector = TAU / n, r = Math.hypot(rx, ry);
+  let t = Math.atan2(ry, rx) % sector;
+  if (t < 0) t += sector;
+  if (t > sector / 2) t = sector - t;
+  const fx = r * Math.cos(t), fy = r * Math.sin(t);
+  return [cx + fx * c + fy * s, cy - fx * s + fy * c];
+}
+
 function sample(f, canvas, seed, x, y, i, j, phase, image) {
   if (f.mode === 'random') return hash(i, j, seed + 19);
   if (f.mode === 'image') {
@@ -100,6 +118,7 @@ function sample(f, canvas, seed, x, y, i, j, phase, image) {
     const b = Math.min(image.height - 1, Math.floor(clamp(y / canvas.height) * image.height));
     return image.luma[b * image.width + a] / 255;
   }
+  if (f.fold?.count > 1) [x, y] = foldPoint(f, canvas, x, y);
   if (f.warp) {
     const k = f.warp / 100 * f.scale, u = x / f.scale + phase * .3, v = y / f.scale;
     x += (noise(u, v, seed + 71) - .5) * k;
@@ -313,6 +332,43 @@ export function grainPass(ctx, amount) {
   ctx.restore();
 }
 
+let scanTile;
+// Scanlines are the other half of the sheet: grain says paper, this says tube.
+export function scanlinePass(ctx, amount) {
+  if (!amount) return;
+  if (!scanTile) {
+    scanTile = document.createElement('canvas');
+    scanTile.width = 1; scanTile.height = 3;
+    const g = scanTile.getContext('2d');
+    g.fillStyle = '#000';
+    g.fillRect(0, 2, 1, 1);
+  }
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  // source-atop, not multiply: multiply would paint the transparent ground too.
+  ctx.globalCompositeOperation = 'source-atop';
+  ctx.globalAlpha = amount / 100 * .55;
+  ctx.fillStyle = ctx.createPattern(scanTile, 'repeat');
+  ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+  ctx.restore();
+}
+
+// A light standing in the frame falls off toward the corners. Same source-atop
+// reasoning as the scanlines.
+export function falloffPass(ctx, amount) {
+  if (!amount) return;
+  const w = ctx.canvas.width, h = ctx.canvas.height;
+  const g = ctx.createRadialGradient(w/2, h/2, Math.min(w,h) * .28, w/2, h/2, Math.hypot(w,h) * .56);
+  g.addColorStop(0, 'rgba(0,0,0,0)');
+  g.addColorStop(1, `rgba(0,0,0,${(amount / 100 * .85).toFixed(3)})`);
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalCompositeOperation = 'source-atop';
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, w, h);
+  ctx.restore();
+}
+
 // A handful of inks across a wide field reads as steps. `steps` fills between them,
 // interpolating in OKLab so the middle of a jump keeps its chroma instead of sagging
 // toward grey the way a straight sRGB blend does.
@@ -452,7 +508,7 @@ function rampOrder(chars) {
   return orderCache.get(key);
 }
 
-export function renderLayer(ctx, scene, l, view, phase, pointer, image, focus) {
+export function renderLayer(ctx, scene, l, view, phase, pointer, image, focus, wakePoints) {
   const c = scene.canvas;
   ctx.setTransform(1,0,0,1,0,0);
   ctx.clearRect(0,0,ctx.canvas.width,ctx.canvas.height);
@@ -479,10 +535,39 @@ export function renderLayer(ctx, scene, l, view, phase, pointer, image, focus) {
   const dep = l.depth;
   const strength = focus && l.mouse ? l.mouseStrength / 100 : 0;
   const radius = Math.min(c.width,c.height) * scene.interaction.radius;
+  const trail = (scene.interaction.trail || 0) / 100;
+  // One light for the frame. It only has something to fall on where height has a
+  // face: around the focus the normal points outward, along a gradient it points up.
+  // Height taken from the field has no face, so the light leaves it alone.
+  const light = scene.light;
+  const lx = light ? Math.cos(light.angle * RAD) : 0, ly = light ? Math.sin(light.angle * RAD) : 0;
+  const lit = light && (dep.from === 'focus' || dep.from === 'gradient') ? 1 : 0;
+  function litBy(x, y) {
+    if (!lit) return 0;
+    let nx = 0, ny = -1;
+    if (dep.from === 'focus') {
+      if (!focus) return 0;
+      const ox = x - focus.x, oy = y - focus.y, len = Math.hypot(ox, oy) || 1;
+      nx = ox / len; ny = oy / len;
+    }
+    return nx * lx + ny * ly;
+  }
   function boost(x,y) {
     if (!strength) return 0;
     const d = Math.hypot(x - focus.x, y - focus.y);
     return d >= radius ? 0 : strength * (1 - d / radius)**2;
+  }
+  // The wake the pointer leaves behind: each past position still counts, less and
+  // less. It is the same shape as the live boost, aged.
+  function wake(x,y) {
+    if (!trail || !wakePoints || !wakePoints.length) return 0;
+    let w = 0;
+    for (let k = 0; k < wakePoints.length; k++) {
+      const p = wakePoints[k];
+      const d = Math.hypot(x - p.x, y - p.y);
+      if (d < radius) w = Math.max(w, p.life * (1 - d / radius)**2);
+    }
+    return w * trail;
   }
   ctx.lineWidth = weight || 1;
   ctx.lineJoin = 'round';
@@ -562,14 +647,21 @@ export function renderLayer(ctx, scene, l, view, phase, pointer, image, focus) {
         x += ox/len * push; y += oy/len * push;
       }
     }
-    const size = (1 - (1-f)*l.range/100) * (1 + dep.swell/100 * z);
+    const wk = wake(x, y);
+    const size = (1 - (1-f)*l.range/100) * (1 + dep.swell/100 * z) * (1 + .6*wk);
     const mw = (w + (k-1)*dx) * size, mh = (h + (k-1)*dy) * size;
     if (mh < .35) return;
     let t = inks.length > 1 ? tone(f,gate,x,y,i,j) + d : 0;
     // Shade turns height into ink: at 100 the colour comes only from how high the cell is.
     if (dep.shade) t = lerp(t, 1 - z, dep.shade/100);
+    // A light to one side makes a height read as a surface: the flank turned toward
+    // it brightens, the far flank falls into shadow. Only the focus and the gradient
+    // have a face to light; a height taken from the field has none.
+    if (lit && z > 0) t = clamp(t + litBy(x, y) * z * .5);
     // Fewer tonal steps than the ramp holds turns a wash into flat plates.
     if (wash.band) t = quantise(t, wash.band);
+    // Sliding the ramp along the phase cycles the colour at the pace the field moves.
+    if (ink.shift) { t += ink.shift/100 * phase; t -= Math.floor(t); }
     const n = Math.max(0, Math.min(inks.length - 1, Math.floor(t * inks.length)));
     const a = heading(x,y,i,j,axis);
     // A side wall behind the mark; rows drawn back to front so it hides what is behind.
@@ -615,6 +707,13 @@ export function renderLayer(ctx, scene, l, view, phase, pointer, image, focus) {
       x += (hash(i,j,s+211) - .5) * dx * lat.jitter/100;
       y += (hash(i,j,s+307) - .5) * dy * lat.jitter/100;
     }
+    if (lat.wander) {
+      // Jitter is a mark set down by hand; wander keeps moving it, so the field
+      // drifts like plankton rather than sitting still.
+      const k = lat.wander/100, u = i * .37 + phase * .9, v = j * .37 - phase * .7;
+      x += (noise(u, v, s+401) - .5) * dx * k;
+      y += (noise(u + 19.3, v + 7.1, s+409) - .5) * dy * k;
+    }
     return [x, y];
   }
   // Quadtree merging: a 4×4 block may stay whole, split into 2×2 blocks, or into cells.
@@ -639,8 +738,16 @@ export function renderLayer(ctx, scene, l, view, phase, pointer, image, focus) {
       if (Math.hypot(Math.max(xa - cx, 0, cx - xb), Math.max(ya - cy, 0, cy - yb)) > r + pad) continue;
       for (let i = 0; i < n; i++) {
         const t = TAU * (i + (lat.offset && (k & 1) ? lat.offset : 0)) / n;
-        const rr = r + (lat.jitter ? (hash(i,k,s+307) - .5) * dy * lat.jitter/100 : 0);
-        const x = cx + rr*Math.cos(t), y = cy + rr*Math.sin(t);
+        let rr = r + (lat.jitter ? (hash(i,k,s+307) - .5) * dy * lat.jitter/100 : 0);
+        let tt = t;
+        if (lat.wander) {
+          // On rings the wander moves along the ring as well as across it, so the
+          // angular part shrinks as the ring grows.
+          const kw = lat.wander/100, u = i * .37 + phase * .9, v = k * .37 - phase * .7;
+          rr += (noise(u, v, s+401) - .5) * dy * kw;
+          tt += (noise(u + 19.3, v + 7.1, s+409) - .5) * kw * dx / Math.max(dx, rr);
+        }
+        const x = cx + rr*Math.cos(tt), y = cy + rr*Math.sin(tt);
         if (x < xa - pad || x > xb + pad || y < ya - pad || y > yb + pad) continue;
         visit(x,y,i,k,1,t + Math.PI/2);
       }

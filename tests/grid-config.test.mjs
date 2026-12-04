@@ -80,12 +80,19 @@ test('frame pacing carries remainder, preserves 6 fps speed, and resets after pa
 
 test('the four optional dimensions default to the original look', () => {
   const [l] = normalizeScene(minimal()).layers;
-  assert.deepEqual(l.field, {angle: 0, stretch: 1, center: [.5, .5], warp: 0, pulse: 0, shimmer: 0, with: null});
-  assert.deepEqual(l.lattice, {offset: 0, jitter: 0, merge: 0, polar: false});
+  assert.deepEqual(l.field, {angle: 0, stretch: 1, center: [.5, .5], warp: 0, pulse: 0, shimmer: 0, with: null,
+    fold: {count: 1, angle: 0}});
+  assert.deepEqual(l.lattice, {offset: 0, jitter: 0, merge: 0, polar: false, wander: 0});
   assert.deepEqual(l.mark, {turn: 0, scatter: 0, flow: false, shade: false});
-  assert.deepEqual(l.ink, {colors: [], by: 'field', dither: 0, offset: [0, 0], glow: 0, grain: 0, steps: 0,
+  assert.deepEqual(l.ink, {colors: [], by: 'field', dither: 0, offset: [0, 0], glow: 0, grain: 0, steps: 0, shift: 0,
     wash: {melt: 0, split: 0, band: 0}});
   assert.equal(l.blend, 'normal');
+});
+
+test('a scene with no light has none, and every new default is inert', () => {
+  const s = normalizeScene(minimal());
+  assert.equal(s.light, null, 'omitting light must not light anything');
+  assert.deepEqual([s.canvas.scanline, s.motion.ease, s.motion.stagger, s.interaction.trail], [0, 0, 0, 0]);
 });
 
 test('nested dimensions validate strictly and name the offending path', () => {
@@ -102,6 +109,39 @@ test('nested dimensions validate strictly and name the offending path', () => {
     [{mark: {flow: 1}}, /mark\.flow/], [{ink: {colors: Array(7).fill('#000000')}}, /ink\.colors/],
     [{ink: {by: 'hue'}}, /ink\.by/], [{ink: {offset: [0]}}, /ink\.offset/], [{field: null}, /field/],
   ]) assert.throws(() => normalizeScene(minimal(bad)), where);
+});
+
+test('melting refuses the two things that need edges, instead of drawing mush', () => {
+  // Both were silent before: relief on a melted layer came out as a plaid with the
+  // colour washed out, and per-layer grain came back coarse from the small buffer.
+  const melted = {ink: {wash: {melt: 60}}};
+  assert.throws(() => normalizeScene(minimal({...melted, depth: {lift: 40}})), /relief cannot be combined/);
+  assert.throws(() => normalizeScene(minimal({...melted, depth: {swell: 120}})), /relief cannot be combined/);
+  assert.throws(() => normalizeScene(minimal({...melted, depth: {shade: 60}})), /relief cannot be combined/);
+  assert.throws(() => normalizeScene(minimal({ink: {grain: 40, wash: {melt: 60}}})), /per-layer grain/);
+  // A depth object that asks for nothing is not relief, and sheet grain is fine.
+  assert.doesNotThrow(() => normalizeScene(minimal({...melted, depth: {from: 'field'}})));
+  assert.doesNotThrow(() => normalizeScene({version: 1, canvas: {grain: 40}, layers: [{...melted}]}));
+});
+
+test('fold, wander, shift, scanline and trail accept their range and refuse beyond it', () => {
+  const s = normalizeScene({
+    version: 1, canvas: {scanline: 60}, motion: {ease: 50, stagger: 40}, interaction: {trail: 70},
+    layers: [{field: {fold: {count: 6, angle: 30}}, lattice: {wander: 40}, ink: {shift: 50}}],
+  });
+  assert.deepEqual([s.canvas.scanline, s.motion.ease, s.motion.stagger, s.interaction.trail], [60, 50, 40, 70]);
+  assert.deepEqual(s.layers[0].field.fold, {count: 6, angle: 30});
+  for (const [bad, where] of [
+    [{field: {fold: {count: 13}}}, /field\.fold\.count/],
+    [{field: {fold: {count: 0}}}, /field\.fold\.count/],
+    [{lattice: {wander: 101}}, /lattice\.wander/],
+    [{ink: {shift: 101}}, /ink\.shift/],
+  ]) assert.throws(() => normalizeScene(minimal(bad)), where);
+  for (const [bad, where] of [
+    [{canvas: {scanline: 101}}, /canvas\.scanline/],
+    [{motion: {ease: 101}}, /motion\.ease/],
+    [{interaction: {trail: 101}}, /interaction\.trail/],
+  ]) assert.throws(() => normalizeScene({version: 1, ...bad, layers: [{}]}), where);
 });
 
 test('geometric fields are exact and meet a second field by the chosen rule', () => {

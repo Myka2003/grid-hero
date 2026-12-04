@@ -53,10 +53,15 @@ const parts = {
     angle: [0, num(-360, 360)], stretch: [1, num(.1, 10)], center: [[.5, .5], pair(-1, 2)],
     warp: [0, num(0, 100)], pulse: [0, num(0, 100)], shimmer: [0, num(0, 100)],
     with: [null, v => v === null || object(v)],
+    // Folding the coordinates before sampling makes the symmetry structural: every
+    // mark, colour and glyph downstream inherits it. count 2 is a mirror, more is a kaleidoscope.
+    fold: [{}, object],
   },
   // Where cells sit: brick offset, hand-placed jitter, merged blocks, or rings.
   lattice: {
     offset: [0, num(0, 1)], jitter: [0, num(0, 100)], merge: [0, num(0, 100)], polar: [false, bool],
+    // Jitter is a mark put down by hand and left there; wander keeps moving it.
+    wander: [0, num(0, 100, true)],
   },
   // How each mark turns: a fixed angle, a random spread, or along the field.
   mark: {turn: [0, num(-360, 360)], scatter: [0, num(0, 360)], flow: [false, bool], shade: [false, bool]},
@@ -66,6 +71,9 @@ const parts = {
     offset: [[0, 0], pair(-24, 24)], glow: [0, num(0, 40)], grain: [0, num(0, 100)],
     // Fills between the stops so a few inks read as a continuous ramp.
     steps: [0, num(0, 48, true)],
+    // Slides the ramp along the layer's own phase, so colour cycles at the pace the
+    // field already moves.
+    shift: [0, num(0, 100, true)],
     // Colour that belongs to the neighbourhood rather than to the mark.
     wash: [{}, object],
   },
@@ -85,6 +93,11 @@ const meeting = {
   op: ['union', oneOf(Object.keys(MEET))],
 };
 
+// Folding: count 1 is the unfolded field, 2 a mirror, more a kaleidoscope.
+const foldParts = {
+  count: [1, num(1, 12, true)], angle: [0, num(0, 360)],
+};
+
 // A wash is off at zero, and each consequence is independent of the others.
 const washParts = {
   melt: [0, num(0, 100)], split: [0, num(0, 4)], band: [0, num(0, 48, true)],
@@ -94,6 +107,7 @@ export function normalizeScene(input) {
   const s = read(input, {
     version: [null, v => v === 1], seed: [2147, num(0, 999999, true)],
     canvas: [{}, object], motion: [{}, object], interaction: [{}, object], label: [{}, object], focus: [null, v => v === null || object(v)],
+    light: [null, v => v === null || object(v)],
     layers: [null, a => Array.isArray(a) && a.length >= 1 && a.length <= 16],
   }, 'scene');
   s.canvas = read(s.canvas, {
@@ -102,10 +116,21 @@ export function normalizeScene(input) {
     fit: ['cover', oneOf(['cover', 'contain'])], anchorX: [.5, num(0, 1)], anchorY: [.5, num(0, 1)],
     maxDpr: [2, num(1, 3)],
     grain: [0, num(0, 100, true)],
+    scanline: [0, num(0, 100, true)],
   }, 'canvas');
   s.motion = read(s.motion, {
     autoplay: [true, bool], fps: [24, num(6, 60, true)], timeScale: [1, num(0, 4)],
+    // The clock keeps one rhythm: it runs fast, then slow, never backwards.
+    ease: [0, num(0, 100, true)],
+    // Each layer starts a little after the one below, so a scene arrives in canon.
+    stagger: [0, num(0, 100, true)],
   }, 'motion');
+  // One light for the whole frame. It shades relief from a side and falls off toward
+  // the edges; both are consequences of where it stands.
+  // Omitted, there is no light and every layer looks exactly as it did before.
+  s.light = s.light === null ? null : read(s.light, {
+    angle: [0, num(0, 360)], falloff: [0, num(0, 100)],
+  }, 'light');
   // One focus point, two additive drivers: drift runs on its own, mouse pulls it.
   s.focus = read(s.focus ?? {}, {
     drift: [0, num(0, 100)], cycle: [4.5, num(.5, 60)],
@@ -113,6 +138,8 @@ export function normalizeScene(input) {
   }, 'focus');
   s.interaction = read(s.interaction, {
     radius: [.18, num(.02, .5)], extraMarks: [true, bool],
+    // The pointer leaves a wake that fades; marks near where it has been swell.
+    trail: [0, num(0, 100, true)],
   }, 'interaction');
   s.label = read(s.label, {
     title: ['Grid', text(60)], caption: ['', text(120)], show: [true, bool],
@@ -133,6 +160,7 @@ export function normalizeScene(input) {
       f.with = read(f.with, meeting, `${path}.field.with`);
       f.with.scale ??= l.scale;
     }
+    f.fold = read(f.fold, foldParts, `${path}.field.fold`);
     l.ink.colors = [...l.ink.colors];
     l.ink.offset = [...l.ink.offset];
     l.ink.wash = read(l.ink.wash, washParts, `${path}.ink.wash`);
@@ -143,6 +171,20 @@ export function normalizeScene(input) {
     }
     if (l.depth.extrude > 0 && l.blend !== 'normal') {
       fail(`${path}.depth.extrude`, 'extrude needs blend: normal so its side wall stays visible');
+    }
+    // Relief and melting ask for opposite things: relief is read from the edges of
+    // marks, and a melted layer is painted at a fraction of its size where those
+    // edges are gone. Measured, the result is a plaid with the colour washed out.
+    if (l.ink.wash.melt > 0) {
+      const d = l.depth;
+      if (d.lift || d.spread || d.swell || d.shade || d.extrude) {
+        fail(`${path}.depth`, 'relief cannot be combined with wash.melt; relief needs edges and melt removes them');
+      }
+    }
+    // Grain and melting disagree the same way: on a melted layer the grain is laid
+    // down at the melted size and comes back coarse.
+    if (l.ink.wash.melt > 0 && l.ink.grain > 0) {
+      fail(`${path}.ink.grain`, 'per-layer grain cannot be combined with wash.melt; use canvas.grain, which is laid at full size');
     }
     // All layers are limited, including hidden layers that can later be enabled.
     const n = cells(s.canvas, l);
