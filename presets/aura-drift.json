@@ -24,7 +24,7 @@
   "layers": [
     {
       "shape": "dot",
-      "mode": "radial",
+      "mode": "ripple",
       "fill": "#141414",
       "size": 20,
       "gap": -8,
@@ -34,27 +34,16 @@
       "scale": 220,
       "speed": 0.25,
       "field": {
-        "center": [
-          0.36,
-          0.64
-        ],
+        "center": [0.36, 0.64],
         "warp": 60,
         "stretch": 3.2,
         "angle": -18
       },
       "ink": {
-        "colors": [
-          "#141414",
-          "#1a8a3c",
-          "#ec6a4d",
-          "#7a5af0",
-          "#5fe0f0"
-        ],
+        "colors": ["#141414", "#1a8a3c", "#ec6a4d", "#7a5af0", "#5fe0f0"],
         "by": "field",
         "steps": 48,
-        "wash": {
-          "melt": 60
-        }
+        "wash": { "melt": 60 }
       }
     }
   ]

@@ -1,22 +1,67 @@
 {
   "version": 1,
-  "seed": 6103,
-  "canvas": { "width": 1280, "height": 384, "background": "#141414", "fit": "cover", "maxDpr": 1.5, "grain": 30 },
-  "motion": { "autoplay": true, "fps": 30, "timeScale": 0.5 },
-  "label": { "show": true, "title": "Overprint", "caption": "清晰叠印", "color": "#f1ecdc", "showMotionToggle": true },
+  "seed": 7015,
+  "canvas": {
+    "width": 1280,
+    "height": 384,
+    "background": "#f0ebdd",
+    "fit": "cover",
+    "maxDpr": 1.5,
+    "grain": 16
+  },
+  "motion": {
+    "autoplay": true,
+    "fps": 24,
+    "timeScale": 0.5
+  },
+  "label": {
+    "show": true,
+    "title": "Overprint",
+    "caption": "清晰叠印",
+    "color": "#0d2530",
+    "showMotionToggle": true
+  },
   "layers": [
     {
-      "shape": "dot", "mode": "radial", "fill": "#141414",
-      "size": 20, "gap": -8, "density": 100, "cut": 0, "range": 40, "scale": 220, "speed": 0.25,
-      "field": { "center": [0.36, 0.64], "warp": 60, "stretch": 3.2, "angle": -18 },
-      "ink": { "colors": ["#141414","#1a8a3c","#ec6a4d","#7a5af0","#5fe0f0"], "by": "field", "steps": 48, "wash": { "melt": 60 } }
+      "shape": "dot",
+      "mode": "blobs",
+      "size": 24,
+      "gap": -6,
+      "cut": 0,
+      "density": 100,
+      "range": 0,
+      "scale": 280,
+      "speed": 0.16,
+      "fill": "#f0ebdd",
+      "ink": {
+        "colors": [
+          "#f0ebdd",
+          "#2f6f8f",
+          "#7fc2c9"
+        ],
+        "by": "field",
+        "steps": 32,
+        "wash": {
+          "melt": 56
+        }
+      }
     },
     {
-      "shape": "rhombus", "mode": "radial", "fill": "#f5f7c4",
-      "size": 16, "gap": 10, "density": 100, "cut": 34, "range": 60, "scale": 220, "speed": 0.25,
-      "hollow": true, "width": 2, "x": -8, "y": 6,
-      "field": { "center": [0.36, 0.64], "warp": 60, "stretch": 3.2, "angle": -18 },
-      "ink": { "colors": ["#f5f7c4", "#5fe0f0", "#ec6a4d"], "by": "field", "steps": 48 }
+      "shape": "ring",
+      "mode": "blobs",
+      "size": 16,
+      "gap": 11,
+      "cut": 38,
+      "density": 100,
+      "range": 0,
+      "scale": 280,
+      "speed": 0.16,
+      "salt": 77,
+      "fill": "#c8452a",
+      "width": 3,
+      "lattice": {
+        "soft": 60
+      }
     }
   ]
 }

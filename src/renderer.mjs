@@ -285,6 +285,12 @@ export const BLENDS = {
 };
 
 // Fields that ignore phase. Random and image never move; a warp sets the geometric ones drifting.
+// Whether the ramp position is worth computing. A single ink has no ramp to give it,
+// so the work was skipped and the value left at zero — but shade reads it to choose a
+// glyph, so a shaded layer with one ink drew the lightest character everywhere and the
+// picture collapsed into a field of dots.
+export function readsTone(inks, shade) { return inks.length > 1 || shade; }
+
 export function animated(l) {
   const f = l.field;
   const still = m => m === 'random' || m === 'image' || ((m === 'radial' || m === 'linear') && !f.warp);
@@ -712,7 +718,11 @@ export function renderLayer(ctx, scene, l, view, phase, pointer, image, focus, w
     const size = (1 - (1-f)*l.range/100) * (1 + dep.swell/100 * z) * (1 + .6*wk) * lv;
     const mw = (w + (k-1)*dx) * size, mh = (h + (k-1)*dy) * size;
     if (mh < .35) return;
-    let t = inks.length > 1 ? tone(f,gate,x,y,i,j) + d : 0;
+    // `t` is where on the ramp a cell sits. A layer with a single ink has no ramp to
+    // read, so it used to skip the computation and get 0 — but shade still hands the
+    // field a glyph to draw from that value, so it picked the lightest character
+    // everywhere and the picture collapsed to a field of dots.
+    let t = readsTone(inks, mk.shade) ? tone(f,gate,x,y,i,j) + d : 0;
     // Shade turns height into ink: at 100 the colour comes only from how high the cell is.
     if (dep.shade) t = lerp(t, 1 - z, dep.shade/100);
     // A light to one side makes a height read as a surface: the flank turned toward

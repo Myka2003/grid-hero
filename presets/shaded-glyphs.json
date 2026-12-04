@@ -1,23 +1,42 @@
 {
   "version": 1,
-  "seed": 6103,
-  "canvas": { "width": 1280, "height": 384, "background": "#141414", "fit": "cover", "maxDpr": 1.5, "grain": 30 },
-  "motion": { "autoplay": true, "fps": 30, "timeScale": 0.5 },
-  "label": { "show": true, "title": "Shaded glyphs", "caption": "字符明暗", "color": "#f1ecdc", "showMotionToggle": true },
+  "seed": 4820,
+  "canvas": {
+    "width": 1280,
+    "height": 384,
+    "background": "#e5e3db",
+    "fit": "cover",
+    "maxDpr": 1.5,
+    "grain": 24
+  },
+  "motion": {
+    "autoplay": true,
+    "fps": 24,
+    "timeScale": 0.7
+  },
+  "label": {
+    "show": true,
+    "title": "Shaded glyphs",
+    "caption": "字重成像",
+    "color": "#1a1a18",
+    "showMotionToggle": true
+  },
   "layers": [
     {
-      "shape": "dot", "mode": "radial", "fill": "#141414",
-      "size": 20, "gap": -8, "density": 100, "cut": 0, "range": 40, "scale": 220, "speed": 0.25,
-      "opacity": 0.3,
-      "field": { "center": [0.36, 0.64], "warp": 60, "stretch": 3.2, "angle": -18 },
-      "ink": { "colors": ["#141414", "#1a8a3c", "#ec6a4d", "#7a5af0", "#5fe0f0"], "by": "field", "steps": 48, "wash": { "melt": 60 } }
-    },
-    {
-      "shape": "ascii", "mode": "radial", "fill": "#5fe0f0", "chars": "@%#*+=-:.",
-      "size": 22, "gap": 4, "density": 100, "cut": 0, "range": 40, "scale": 220, "speed": 0.25,
-      "field": { "center": [0.36, 0.64], "warp": 60, "stretch": 3.2, "angle": -18 },
-      "mark": { "shade": true },
-      "ink": { "colors": ["#141414", "#1a8a3c", "#ec6a4d", "#7a5af0", "#5fe0f0"], "by": "field", "steps": 48 }
+      "shape": "ascii",
+      "mode": "fractal",
+      "size": 22,
+      "gap": 2,
+      "cut": 0,
+      "density": 100,
+      "range": 0,
+      "scale": 300,
+      "speed": 0.15,
+      "chars": "@%#*+=-:.",
+      "fill": "#1a1a18",
+      "mark": {
+        "shade": true
+      }
     }
   ]
 }

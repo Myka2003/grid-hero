@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {normalizeScene} from '../src/config.mjs';
-import {animated, backingSize, cells, depthAt, field, focusPoint, grid, makeSchedule, meltScale, quantise, rampFrom, threshold, washActive} from '../src/renderer.mjs';
+import {animated, backingSize, cells, depthAt, field, focusPoint, grid, makeSchedule, meltScale, quantise, rampFrom, readsTone, threshold, washActive} from '../src/renderer.mjs';
 
 const raw = JSON.parse(await readFile(new URL('../scene.json', import.meta.url)));
 const minimal = (layer = {}) => ({version: 1, layers: [{...layer}]});
@@ -222,6 +222,16 @@ test('a moving field repaints even when it is spent only on colour or on glyph c
   assert.equal(animated({...l, mark: {...l.mark, flow: true}}), true);
   // A set with no colours falls back to fill, so by: field has nothing to vary.
   assert.equal(animated({...l, ink: {...l.ink, colors: [], by: 'field'}}), false);
+});
+
+test('shade reads the ramp position even when the layer has only one ink', () => {
+  // A single ink has no ramp, so the tone used to be skipped and left at zero. Shade
+  // reads that value to pick a glyph, so a shaded layer with no ink.colors drew the
+  // lightest character in every cell — a preset meant to paint with weight came out as
+  // a uniform field of dots. Found by rendering one.
+  assert.equal(readsTone([0], false), false, 'one ink and no shade has nothing to read');
+  assert.equal(readsTone([0], true), true, 'shade needs the tone even with one ink');
+  assert.equal(readsTone([0, 1], false), true, 'a ramp is always worth reading');
 });
 
 test('pulse breathes on the shared phase clock and shimmer staggers it per cell', () => {
