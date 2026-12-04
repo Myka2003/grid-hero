@@ -1,5 +1,5 @@
-import {normalizeScene, presetFromSearch} from './config.mjs?v=12';
-import {BLENDS, animated, backingSize, focusPoint, hasDepth, makeSchedule, renderLayer, viewport} from './renderer.mjs?v=12';
+import {normalizeScene, presetFromSearch} from './config.mjs?v=13';
+import {BLENDS, animated, backingSize, focusPoint, grainPass, hasDepth, makeSchedule, renderLayer, viewport} from './renderer.mjs?v=13';
 
 const canvas = document.getElementById('grid');
 const button = document.getElementById('motion');
@@ -75,6 +75,8 @@ function mount(scene) {
       context.drawImage(buf,0,0);
     }
     context.globalAlpha = 1;
+    context.globalCompositeOperation = 'source-over';
+    grainPass(context, scene.canvas.grain);
     context.globalCompositeOperation = 'source-over';
   }
   function tick(now) {

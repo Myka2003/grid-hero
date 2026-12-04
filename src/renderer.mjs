@@ -299,6 +299,20 @@ function grain(ctx) {
   return ctx.createPattern(grainTile, 'repeat');
 }
 
+// Grain belongs to the sheet, not to any one layer. One pass over the finished
+// composite costs a single fill however many layers there are, and it reads as
+// a printed surface instead of a stack of separately textured films.
+export function grainPass(ctx, amount) {
+  if (!amount) return;
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalCompositeOperation = 'destination-out';
+  ctx.globalAlpha = amount / 100;
+  ctx.fillStyle = grain(ctx);
+  ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+  ctx.restore();
+}
+
 // A handful of inks across a wide field reads as steps. `steps` fills between them,
 // interpolating in OKLab so the middle of a jump keeps its chroma instead of sagging
 // toward grey the way a straight sRGB blend does.

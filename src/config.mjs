@@ -1,4 +1,4 @@
-import {BLENDS, MEET, cells} from './renderer.mjs?v=12';
+import {BLENDS, MEET, cells} from './renderer.mjs?v=13';
 
 export const SHAPES = ['dot', 'triangle', 'rectangle', 'rounded-star', 'binary', 'ascii',
   'ring', 'line', 'cross', 'arc', 'diagonal', 'rhombus'];
@@ -101,6 +101,7 @@ export function normalizeScene(input) {
     background: ['#17211f', color], transparent: [false, bool],
     fit: ['cover', oneOf(['cover', 'contain'])], anchorX: [.5, num(0, 1)], anchorY: [.5, num(0, 1)],
     maxDpr: [2, num(1, 3)],
+    grain: [0, num(0, 100, true)],
   }, 'canvas');
   s.motion = read(s.motion, {
     autoplay: [true, bool], fps: [24, num(6, 60, true)], timeScale: [1, num(0, 4)],
