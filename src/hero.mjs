@@ -114,9 +114,21 @@ function mount(scene) {
     if (layers.some(l => l.dirty)) paint();
     queue();
   }
+  // Keep logical time and the user's pause state, not full-resolution pixel buffers.
+  function suspend() {
+    resetClock();
+    if (!view) return;
+    view = undefined;
+    pointer = null;
+    wake = [];
+    for (const surface of [canvas, ...layers.map(l => l.buf)]) {
+      surface.width = surface.height = 1;
+    }
+  }
   function resize() {
+    if (document.hidden || !intersecting) return suspend();
     const w = canvas.clientWidth, h = canvas.clientHeight;
-    if (!w || !h) { resetClock(); view = undefined; return; }
+    if (!w || !h) return suspend();
     const dpr = Math.min(devicePixelRatio || 1, scene.canvas.maxDpr);
     const {width,height} = backingSize(w,h,dpr,layers.length+1);
     if (view && width === canvas.width && height === canvas.height) return;
@@ -133,7 +145,7 @@ function mount(scene) {
       item.view = viewport(scene.canvas, item.buf.width, item.buf.height);
       item.dirty = true;
     }
-    if (!document.hidden && intersecting) paint();
+    paint();
     queue();
   }
   function syncMotion() {
@@ -154,11 +166,12 @@ function mount(scene) {
     if (preference.matches) manual = false;
     syncMotion();
   });
-  document.addEventListener('visibilitychange', () => { resetClock(); queue(); });
-  new IntersectionObserver(([entry]) => {
-    intersecting = entry.isIntersecting;
-    resetClock();
-    queue();
+  document.addEventListener('visibilitychange', resize);
+  window.addEventListener('pagehide', suspend);
+  window.addEventListener('pageshow', resize);
+  new IntersectionObserver(entries => {
+    intersecting = entries.at(-1).isIntersecting;
+    resize();
   }).observe(canvas);
   new ResizeObserver(resize).observe(canvas);
   window.addEventListener('resize', resize);

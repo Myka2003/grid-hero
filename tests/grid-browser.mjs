@@ -71,6 +71,7 @@ try {
   await evaluate(`(() => {
     const s=document.createElement('div'); s.style.height='2000px';
     s.style.cssText+='height:2000px';
+    document.querySelector('.hero').style.height = innerHeight + 'px';
     document.body.appendChild(s);
     document.documentElement.style.overflow='auto';
     document.body.style.height='auto';
@@ -81,6 +82,11 @@ try {
   const hidden = await signature();
   await sleep(450);
   assert.equal(await signature(), hidden, 'offscreen hero must stop rendering');
+  assert.equal(await evaluate(`${canvas}.width`), 1, 'reclaim offscreen backing surfaces');
+  await evaluate('scrollTo(0, 0)');
+  await waitFor(async () => await evaluate(`${canvas}.width > 1`), 'restore backing surfaces');
+  const back = await signature();
+  await waitFor(async () => (await signature()) !== back, 'resume animation after re-entry');
 
   // A sparse layer with `split` must not turn its transparent ground into a solid
   // block. The channel pass paints the whole frame and then has to give the empty
